@@ -1,0 +1,21 @@
+# Deep Learning
+torch>=2.0.0
+torchvision>=0.15.0
+transformers>=4.30.0
+timm>=0.9.0
+
+# Image generation for candlestick charts
+mplfinance>=0.12.9
+Pillow>=9.0.0
+
+# Dashboard
+streamlit>=1.28.0
+plotly>=5.15.0
+
+# Additional ML/eval
+scikit-learn>=1.3.0
+fredapi>=3.1.0
+
+# Utilities
+tqdm>=4.65.0
+joblib>=1.3.0

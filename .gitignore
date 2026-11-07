@@ -1,0 +1,29 @@
+# Python & Caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.log
+.pytest_cache/
+
+# Runtime Packages & Virtual Environments (1.4+ GB)
+.runtime-packages/
+**/.runtime-packages/
+venv/
+.venv/
+env/
+
+# Deep Learning Checkpoints & Weights (>100MB rejected by GitHub)
+checkpoints/
+**/checkpoints/
+*.pt
+*.pth
+*.bin
+*.h5
+
+# OS & IDE Files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+~$*
+aapl/data/charts/**/*.png

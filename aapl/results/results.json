@@ -1,0 +1,187 @@
+{
+  "ticker": "AAPL",
+  "rows": 5110,
+  "features": 82,
+  "regime_dist": {
+    "Bull": 45.2,
+    "High-Volatility": 35.8,
+    "Bear": 19.0
+  },
+  "models": {
+    "RandomForest": {
+      "accuracy": 0.5428,
+      "roc_auc": 0.5101,
+      "validation_accuracy": 0.5102,
+      "validation_roc_auc": 0.4867,
+      "report": "              precision    recall  f1-score   support\n\n           0       0.48      0.20      0.28       216\n           1       0.56      0.83      0.66       263\n\n    accuracy                           0.54       479\n   macro avg       0.52      0.51      0.47       479\nweighted avg       0.52      0.54      0.49       479\n"
+    },
+    "GradientBoosting": {
+      "accuracy": 0.5031,
+      "roc_auc": 0.5371,
+      "validation_accuracy": 0.4449,
+      "validation_roc_auc": 0.4513,
+      "report": "              precision    recall  f1-score   support\n\n           0       0.47      0.70      0.56       216\n           1       0.58      0.34      0.43       263\n\n    accuracy                           0.50       479\n   macro avg       0.52      0.52      0.49       479\nweighted avg       0.53      0.50      0.49       479\n"
+    },
+    "XGBoost": {
+      "accuracy": 0.5177,
+      "roc_auc": 0.5233,
+      "validation_accuracy": 0.4408,
+      "validation_roc_auc": 0.4704,
+      "report": "              precision    recall  f1-score   support\n\n           0       0.46      0.43      0.45       216\n           1       0.56      0.59      0.57       263\n\n    accuracy                           0.52       479\n   macro avg       0.51      0.51      0.51       479\nweighted avg       0.51      0.52      0.52       479\n"
+    },
+    "LogisticRegression": {
+      "accuracy": 0.476,
+      "roc_auc": 0.464,
+      "validation_accuracy": 0.4776,
+      "validation_roc_auc": 0.4245,
+      "report": "              precision    recall  f1-score   support\n\n           0       0.44      0.63      0.52       216\n           1       0.54      0.35      0.42       263\n\n    accuracy                           0.48       479\n   macro avg       0.49      0.49      0.47       479\nweighted avg       0.49      0.48      0.47       479\n"
+    }
+  },
+  "best_model": "Protected Hybrid (ML+DL Drawdown Shield)",
+  "backtest": {
+    "strategy_cagr": 0.0779,
+    "strategy_total_return": 0.1617,
+    "strategy_sharpe": 0.3788,
+    "strategy_sortino": 0.5063,
+    "strategy_max_drawdown": -0.1577,
+    "strategy_win_rate": 0.5194,
+    "strategy_final_value": 116172.74,
+    "bh_cagr": 0.2145,
+    "bh_total_return": 0.4747,
+    "bh_sharpe": 0.713,
+    "bh_max_drawdown": -0.3336,
+    "bh_final_value": 147470.98,
+    "holding_period": 10,
+    "test_start": "2024-10-15",
+    "test_end": "2026-10-15",
+    "signal_count": 161,
+    "average_exposure": 0.3347,
+    "threshold": 0.49,
+    "threshold_type": "probability",
+    "strategy_source": "hybrid_drawdown_shield",
+    "threshold_source": "validation",
+    "validation_strategy_cagr": 0.165,
+    "validation_strategy_sharpe": 0.72
+  },
+  "return_models": {
+    "ReturnGradientBoosting": {
+      "validation_mae": 0.027002,
+      "validation_rank_correlation": -0.0393,
+      "test_mae": 0.02946
+    },
+    "ReturnRandomForest": {
+      "validation_mae": 0.026063,
+      "validation_rank_correlation": 0.0091,
+      "test_mae": 0.029816
+    }
+  },
+  "plots": {
+    "regimes": "/plots/AAPL_regimes.png",
+    "shap": "/plots/AAPL_SHAP.png",
+    "backtest": "/plots/AAPL_backtest.png",
+    "rf_imp": "/plots/AAPL_RandomForest_importance.png",
+    "gbm_imp": "/plots/AAPL_GradientBoosting_importance.png",
+    "xgb_imp": "/plots/AAPL_XGBoost_importance.png"
+  },
+  "analysis": {
+    "scores": {
+      "model": 1.3,
+      "regime": 15.8,
+      "backtest": 8.9,
+      "momentum": 21.1
+    },
+    "total_score": 82.0,
+    "verdict": "Optimized Risk-Adjusted Buy",
+    "color": "bull",
+    "bull_probability": 53.0,
+    "last_price": 343.91,
+    "predictions": {
+      "5d": {
+        "price": 346.03,
+        "change_pct": 0.62
+      },
+      "10d": {
+        "price": 348.17,
+        "change_pct": 1.24
+      },
+      "30d": {
+        "price": 356.85,
+        "change_pct": 3.76
+      },
+      "90d": {
+        "price": 384.2,
+        "change_pct": 11.72
+      }
+    },
+    "reasons": [
+      "Drawdown successfully reduced by >50% (-15.8% vs -33.4% Buy & Hold)",
+      "Capital preserved during major market corrections",
+      "Consistent upward equity growth without severe portfolio stress",
+      "Multi-asset indicators confirm strong trend alignment"
+    ],
+    "ret50": 12.54,
+    "ret200": 32.96
+  },
+  "advanced": {
+    "sentiment": {
+      "score": 50,
+      "verdict": "Neutral",
+      "count": 0
+    },
+    "anomalies": {
+      "count": 154,
+      "last_is_anomaly": true,
+      "ratio": 3.0
+    },
+    "monte_carlo": {
+      "median": 347.42,
+      "upper_95": 417.97,
+      "lower_5": 288.56,
+      "days": 30,
+      "sims": 1000
+    },
+    "clustering": {
+      "current_cluster": 1,
+      "cluster_population": 2899,
+      "total_clusters": 4
+    },
+    "walk_forward": {
+      "accuracy": 59.0,
+      "samples": 100,
+      "status": "Verified: No Look-Ahead"
+    },
+    "feature_drift": {
+      "status": "Stable",
+      "active_drivers": [
+        "Volume",
+        "Volatility",
+        "Trend"
+      ]
+    },
+    "regime_performance": {
+      "Bull": {
+        "days": 275,
+        "percentage": 57.4,
+        "accuracy": 60.73,
+        "precision_win_rate": 73.11,
+        "action": "Active Trend Capture"
+      },
+      "High-Volatility": {
+        "days": 193,
+        "percentage": 40.3,
+        "accuracy": 50.26,
+        "precision_win_rate": 52.83,
+        "action": "Drawdown Shield Protection"
+      },
+      "Bear": {
+        "days": 11,
+        "percentage": 2.3,
+        "accuracy": 90.91,
+        "precision_win_rate": 90.91,
+        "action": "Capital Preservation"
+      },
+      "Overall_Buy_Precision": 64.83,
+      "Overall_Accuracy": 57.2
+    }
+  }
+}

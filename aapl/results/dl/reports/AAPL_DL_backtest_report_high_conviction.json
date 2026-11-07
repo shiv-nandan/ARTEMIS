@@ -1,0 +1,17 @@
+{
+  "ticker": "AAPL",
+  "model": "GRU (High Conviction)",
+  "strategy_source": "deep_learning",
+  "strategy_final_value": 262377.02,
+  "strategy_total_return": 1.6238,
+  "strategy_cagr": 0.6077,
+  "strategy_sharpe": 1.118,
+  "strategy_max_drawdown": -0.4206,
+  "strategy_win_rate": 0.5535,
+  "bh_final_value": 149929.48,
+  "bh_cagr": 0.2206,
+  "bh_sharpe": 0.7035,
+  "bh_max_drawdown": -0.3336,
+  "holding_period": 10,
+  "signal_count": 403
+}

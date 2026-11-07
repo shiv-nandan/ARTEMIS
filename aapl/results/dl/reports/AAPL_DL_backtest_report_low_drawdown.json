@@ -1,0 +1,17 @@
+{
+  "ticker": "AAPL",
+  "model": "GRU (Low Drawdown Risk-Managed)",
+  "strategy_source": "deep_learning",
+  "strategy_final_value": 174877.62,
+  "strategy_total_return": 0.7488,
+  "strategy_cagr": 0.3167,
+  "strategy_sharpe": 1.3385,
+  "strategy_max_drawdown": -0.1478,
+  "strategy_win_rate": 0.551,
+  "bh_final_value": 149929.48,
+  "bh_cagr": 0.2206,
+  "bh_sharpe": 0.7035,
+  "bh_max_drawdown": -0.3336,
+  "holding_period": 10,
+  "signal_count": 258
+}

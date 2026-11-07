@@ -1,0 +1,4482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>FinCast — Multi-Asset Financial Forecasting</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<script src="https://unpkg.com/lightweight-charts@4.1.1/dist/lightweight-charts.standalone.production.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  :root {
+    --bg: #07090e;
+    --bg-secondary: #0c1017;
+    --surface: rgba(14, 20, 32, 0.75);
+    --surface2: rgba(22, 31, 50, 0.65);
+    --surface-solid: #0d131f;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-hover: rgba(255, 255, 255, 0.18);
+    --border-accent: rgba(16, 185, 129, 0.35);
+    --accent: #10b981;
+    --accent-glow: rgba(16, 185, 129, 0.25);
+    --accent2: #f43f5e;
+    --accent3: #6366f1;
+    --accent3-glow: rgba(99, 102, 241, 0.25);
+    --accent4: #38bdf8;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --dim: #64748b;
+    --bull: #10b981;
+    --bear: #f43f5e;
+    --vol: #f59e0b;
+    --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+    --shadow-card: 0 4px 20px -2px rgba(0, 0, 0, 0.5), inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+  }
+  
+  *, *::before, *::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+  
+  body {
+    background-color: var(--bg);
+    background-image: 
+      radial-gradient(at 50% 0%, rgba(99, 102, 241, 0.12) 0px, transparent 65%),
+      radial-gradient(at 100% 20%, rgba(16, 185, 129, 0.08) 0px, transparent 50%),
+      radial-gradient(at 0% 80%, rgba(14, 165, 233, 0.06) 0px, transparent 40%),
+      linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 100% 100%, 48px 48px, 48px 48px;
+    color: var(--text);
+    font-family: var(--font-sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    letter-spacing: -0.01em;
+  }
+
+  /* NAV */
+  nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2rem;
+    height: 64px;
+    background: rgba(7, 9, 14, 0.85);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-logo {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 1.2rem;
+    letter-spacing: -0.025em;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    color: #fff;
+  }
+  .nav-logo span {
+    background: linear-gradient(135deg, var(--accent) 0%, #38bdf8 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+  .nav-links a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.76rem;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    padding: 0.45rem 0.85rem;
+    border-radius: 8px;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    cursor: pointer;
+    border: 1px solid transparent;
+  }
+  .nav-links a:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.05);
+  }
+  .nav-links a.active {
+    color: var(--accent);
+    background: rgba(16, 185, 129, 0.12);
+    border-color: rgba(16, 185, 129, 0.25);
+    font-weight: 600;
+  }
+  .nav-status {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.7rem;
+    color: var(--muted);
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border);
+    padding: 0.35rem 0.8rem;
+    border-radius: 20px;
+  }
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px var(--accent);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.85); }
+  }
+
+  /* PAGES */
+  main {
+    position: relative;
+    z-index: 1;
+    display: none;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 2rem;
+    gap: 1.5rem;
+  }
+  main.active { display: grid; }
+  #page-home { grid-template-columns: 1fr; }
+  #page-dashboard { grid-template-columns: 280px 1fr; }
+  #page-run { grid-template-columns: 400px 1fr; }
+  #page-about { grid-template-columns: 1fr 1fr; }
+  #page-deeplearning { grid-template-columns: 1fr; }
+
+  /* HERO */
+  .hero {
+    padding: 4rem 0 2.5rem;
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 3.5rem;
+    align-items: center;
+  }
+  .hero-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.35rem 0.85rem;
+    background: rgba(99, 102, 241, 0.12);
+    border: 1px solid rgba(99, 102, 241, 0.28);
+    border-radius: 20px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #818cf8;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin-bottom: 1.25rem;
+  }
+  .hero-label::before {
+    content: '';
+    display: block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent3);
+    box-shadow: 0 0 8px var(--accent3);
+  }
+  .hero h1 {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(2.4rem, 4.2vw, 3.8rem);
+    line-height: 1.08;
+    letter-spacing: -0.035em;
+    margin-bottom: 1.25rem;
+    color: #fff;
+  }
+  .hero h1 em {
+    font-style: normal;
+    background: linear-gradient(135deg, var(--accent) 0%, #38bdf8 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .hero p {
+    color: var(--muted);
+    font-size: 0.95rem;
+    line-height: 1.7;
+    margin-bottom: 2.25rem;
+    max-width: 520px;
+  }
+  .hero-actions {
+    display: flex;
+    gap: 0.85rem;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  /* BUTTONS */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.7rem 1.4rem;
+    border-radius: 10px;
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    border: none;
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    text-decoration: none;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    box-shadow: 0 4px 16px rgba(16, 185, 129, 0.3);
+  }
+  .btn-primary:hover {
+    background: linear-gradient(135deg, #34d399 0%, #10b981 100%);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(16, 185, 129, 0.45);
+  }
+  .btn-primary:disabled {
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--dim);
+    border-color: transparent;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+  .btn-ghost {
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(8px);
+  }
+  .btn-ghost:hover {
+    border-color: rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    transform: translateY(-1px);
+  }
+
+  /* CARDS */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.5rem;
+    position: relative;
+    box-shadow: var(--shadow-card);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .card:hover {
+    border-color: var(--border-hover);
+    transform: translateY(-2px);
+  }
+  .card-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+    margin-bottom: 1rem;
+  }
+  .card-icon.green { background: rgba(16, 185, 129, 0.12); color: var(--bull); }
+  .card-icon.orange { background: rgba(244, 63, 94, 0.12); color: var(--accent2); }
+  .card-icon.purple { background: rgba(99, 102, 241, 0.12); color: var(--accent3); }
+  .card-icon.yellow { background: rgba(245, 158, 11, 0.12); color: var(--vol); }
+  .card h3 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1rem;
+    margin-bottom: 0.45rem;
+    letter-spacing: -0.015em;
+    color: #fff;
+  }
+  .card p {
+    font-size: 0.8rem;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 1.25rem;
+    margin-bottom: 1.5rem;
+  }
+
+  /* PIPELINE STEPS */
+  .pipeline {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.75rem;
+    margin-bottom: 1.5rem;
+    box-shadow: var(--shadow-card);
+  }
+  .pipeline-steps {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 0;
+    position: relative;
+  }
+  .pipeline-steps::before {
+    content: '';
+    position: absolute;
+    top: 24px;
+    left: 8%;
+    right: 8%;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent3), var(--accent2));
+    opacity: 0.3;
+  }
+  .pipeline-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0 0.5rem;
+  }
+  .step-num {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 0.9rem;
+    position: relative;
+    z-index: 1;
+    transition: all 0.3s;
+  }
+  .step-num.done {
+    background: rgba(16, 185, 129, 0.15);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .step-num.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #000;
+    box-shadow: 0 0 24px rgba(16, 185, 129, 0.45);
+  }
+  .step-label {
+    font-size: 0.7rem;
+    font-weight: 500;
+    text-align: center;
+    color: var(--muted);
+    letter-spacing: 0.01em;
+    line-height: 1.4;
+  }
+
+  /* TICKER */
+  .ticker-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.75rem;
+    position: relative;
+    overflow: hidden;
+    box-shadow: var(--shadow-card);
+  }
+  .ticker-card::after {
+    content: '';
+    position: absolute;
+    top: -50px;
+    right: -50px;
+    width: 250px;
+    height: 250px;
+    background: radial-gradient(circle, rgba(16, 185, 129, 0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .ticker-card-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 1.25rem;
+  }
+  .ticker-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+  .ticker-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.85rem 1rem;
+    background: rgba(255, 255, 255, 0.025);
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    transition: all 0.2s;
+  }
+  .ticker-item:hover {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.16);
+    transform: translateX(2px);
+  }
+  .ticker-sym {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 0.95rem;
+    color: #fff;
+  }
+  .ticker-name {
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .ticker-regime {
+    font-size: 0.65rem;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .regime-bull { background: rgba(16, 185, 129, 0.15); color: var(--bull); border: 1px solid rgba(16, 185, 129, 0.25); }
+  .regime-bear { background: rgba(244, 63, 94, 0.15); color: var(--bear); border: 1px solid rgba(244, 63, 94, 0.25); }
+  .regime-vol { background: rgba(245, 158, 11, 0.15); color: var(--vol); border: 1px solid rgba(245, 158, 11, 0.25); }
+  .ticker-prob-val {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 1.05rem;
+  }
+  .ticker-prob-val.up { color: var(--bull); }
+  .ticker-prob-val.down { color: var(--bear); }
+  .ticker-prob-label {
+    font-size: 0.6rem;
+    color: var(--dim);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  /* SECTION */
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+  }
+  .section-title {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 1.25rem;
+    letter-spacing: -0.02em;
+    color: #fff;
+  }
+  .section-sub {
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+  .full-col { grid-column: 1 / -1; }
+  .divider { height: 1px; background: var(--border); margin: 1.5rem 0; }
+
+  /* SIDEBAR */
+  .sidebar {
+    grid-row: 1 / 10;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+  .sidebar-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.25rem;
+    box-shadow: var(--shadow-card);
+  }
+  .sidebar-card h4 {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 0.85rem;
+  }
+
+  /* METRICS */
+  .metrics-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1.25rem;
+    margin-bottom: 1.25rem;
+  }
+  .metric-widget {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.35rem;
+    position: relative;
+    overflow: hidden;
+    box-shadow: var(--shadow-card);
+    transition: all 0.25s;
+  }
+  .metric-widget:hover {
+    transform: translateY(-2px);
+    border-color: var(--border-hover);
+  }
+  .metric-widget::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+  }
+  .metric-widget.green::before { background: var(--bull); }
+  .metric-widget.red::before { background: var(--bear); }
+  .metric-widget.blue::before { background: var(--accent3); }
+  .metric-widget.orange::before { background: var(--vol); }
+  .metric-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 0.5rem;
+  }
+  .metric-value {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 1.9rem;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    margin-bottom: 0.35rem;
+    color: #fff;
+  }
+  .metric-value.green { color: var(--bull); }
+  .metric-value.red { color: var(--bear); }
+  .metric-value.blue { color: var(--accent3); }
+  .metric-value.orange { color: var(--vol); }
+  .metric-sub {
+    font-size: 0.72rem;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  /* CHART CARD */
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.5rem;
+    margin-bottom: 1.25rem;
+    box-shadow: var(--shadow-card);
+  }
+  .chart-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 1.5rem;
+  }
+  .chart-card-title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.05rem;
+    letter-spacing: -0.015em;
+    color: #fff;
+  }
+  .chart-card-sub {
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-top: 3px;
+    letter-spacing: 0.01em;
+  }
+  .chart-area {
+    height: 240px;
+    position: relative;
+  }
+  .chart-area svg { width: 100%; height: 100%; }
+
+  /* PLOTS GRID */
+  .plots-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+    gap: 1.25rem;
+    margin-bottom: 1.25rem;
+  }
+  .plot-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: var(--shadow-card);
+    transition: all 0.25s;
+  }
+  .plot-card:hover {
+    border-color: var(--border-hover);
+    transform: translateY(-2px);
+  }
+  .plot-card-header {
+    padding: 0.9rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-weight: 700;
+    color: var(--muted);
+    background: rgba(255, 255, 255, 0.02);
+  }
+  .plot-card img {
+    width: 100%;
+    display: block;
+    background: var(--surface2);
+    transition: transform 0.3s ease;
+  }
+  .plot-card:hover img {
+    transform: scale(1.015);
+  }
+  .plot-placeholder {
+    height: 220px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    font-size: 0.75rem;
+    background: var(--surface2);
+  }
+
+  /* TABLE */
+  .model-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.78rem;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .model-table th {
+    text-align: left;
+    padding: 0.85rem 1rem;
+    font-size: 0.68rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    background: rgba(255, 255, 255, 0.03);
+    border-bottom: 1px solid var(--border);
+  }
+  .model-table td {
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  }
+  .model-table tr:last-child td { border-bottom: none; }
+  .model-table tr:hover td { background: rgba(255, 255, 255, 0.025); }
+  .bar-cell {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .bar-bg {
+    flex: 1;
+    height: 7px;
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    background: linear-gradient(90deg, var(--accent3), var(--accent));
+  }
+
+  /* CONFIG FORM */
+  .config-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.75rem;
+    height: fit-content;
+    box-shadow: var(--shadow-card);
+  }
+  .config-panel h3 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.1rem;
+    margin-bottom: 1.5rem;
+    letter-spacing: -0.015em;
+    color: #fff;
+  }
+  .form-group { margin-bottom: 1.25rem; }
+  .form-label {
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin-bottom: 0.45rem;
+  }
+  .form-input, .form-select {
+    width: 100%;
+    background: rgba(15, 22, 36, 0.85);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.7rem 0.9rem;
+    color: #fff;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    outline: none;
+    transition: all 0.2s;
+  }
+  .form-input:focus, .form-select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+  }
+  .form-select option { background: var(--surface-solid); }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; }
+  .toggle-group { display: flex; flex-direction: column; gap: 0.6rem; }
+  .toggle-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 0.9rem;
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .toggle-item:hover { border-color: rgba(16, 185, 129, 0.3); }
+  .toggle-item-label { font-size: 0.78rem; font-weight: 500; }
+  .toggle {
+    width: 36px;
+    height: 20px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 20px;
+    position: relative;
+    transition: background 0.2s;
+    flex-shrink: 0;
+  }
+  .toggle::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    transition: all 0.2s;
+  }
+  .toggle.on { background: var(--accent); }
+  .toggle.on::after { left: 18px; }
+
+  /* LOG */
+  .log-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    box-shadow: var(--shadow-card);
+  }
+  .log-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.25rem;
+  }
+  .log-title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1rem;
+    letter-spacing: -0.01em;
+    color: #fff;
+  }
+  .log-body {
+    flex: 1;
+    background: #04060a;
+    border-radius: 10px;
+    padding: 1.25rem;
+    overflow-y: auto;
+    min-height: 400px;
+    max-height: 480px;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1.8;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+  }
+  .log-line {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 3px;
+    opacity: 0;
+    animation: fadeIn 0.3s forwards;
+  }
+  @keyframes fadeIn { to { opacity: 1; } }
+  .log-time { color: #475569; flex-shrink: 0; }
+  .log-level { flex-shrink: 0; min-width: 55px; font-weight: 700; }
+  .log-level.INFO { color: #818cf8; }
+  .log-level.WARNING { color: var(--vol); }
+  .log-level.ERROR { color: var(--bear); }
+  .log-level.DONE { color: var(--bull); }
+  .log-msg { color: #94a3b8; word-break: break-all; }
+  .log-msg .hl { color: #fff; font-weight: 600; }
+
+  /* PROGRESS */
+  .progress-container {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    margin-bottom: 1.25rem;
+    box-shadow: var(--shadow-card);
+  }
+  .progress-track {
+    height: 6px;
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 3px;
+    overflow: hidden;
+    margin: 0.85rem 0;
+  }
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent3));
+    border-radius: 3px;
+    transition: width 0.5s ease;
+    width: 0%;
+  }
+  .progress-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  /* TAGS */
+  .tag {
+    display: inline-block;
+    font-size: 0.65rem;
+    padding: 3px 9px;
+    border-radius: 6px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  .tag-green { background: rgba(16, 185, 129, 0.15); color: var(--bull); border: 1px solid rgba(16, 185, 129, 0.25); }
+  .tag-blue { background: rgba(99, 102, 241, 0.15); color: #818cf8; border: 1px solid rgba(99, 102, 241, 0.25); }
+  .tag-gray { background: rgba(148, 163, 184, 0.15); color: var(--muted); border: 1px solid rgba(148, 163, 184, 0.25); }
+  .tag-orange { background: rgba(245, 158, 11, 0.15); color: var(--vol); border: 1px solid rgba(245, 158, 11, 0.25); }
+  .tag-purple { background: rgba(168, 85, 247, 0.15); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.25); }
+
+  /* SPARKLINE */
+  .sparkline-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+  }
+  .sparkline-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    overflow: hidden;
+    box-shadow: var(--shadow-card);
+  }
+  .sparkline-header {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+  }
+  .sparkline-sym {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 0.95rem;
+    color: #fff;
+  }
+  .sparkline-chg {
+    font-size: 0.8rem;
+    font-weight: 700;
+    font-family: var(--font-mono);
+  }
+  .sparkline-chg.pos { color: var(--bull); }
+  .sparkline-chg.neg { color: var(--bear); }
+  svg.spark { width: 100%; height: 50px; display: block; }
+
+  /* ABOUT */
+  .about-hero {
+    grid-column: 1 / -1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2.75rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3.5rem;
+    align-items: center;
+    margin-bottom: 1.25rem;
+    box-shadow: var(--shadow-card);
+  }
+  .about-hero h2 {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 2.2rem;
+    letter-spacing: -0.03em;
+    margin-bottom: 1.25rem;
+    line-height: 1.15;
+    color: #fff;
+  }
+  .about-hero h2 em {
+    font-style: normal;
+    background: linear-gradient(135deg, var(--accent) 0%, #38bdf8 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .about-hero p {
+    font-size: 0.85rem;
+    color: var(--muted);
+    line-height: 1.9;
+  }
+  .team-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+  .team-member {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    padding: 1rem 1.25rem;
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    transition: all 0.2s;
+  }
+  .team-member:hover {
+    border-color: rgba(16, 185, 129, 0.35);
+    background: rgba(16, 185, 129, 0.03);
+    transform: translateX(3px);
+  }
+  .member-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 0.9rem;
+    color: #000;
+    flex-shrink: 0;
+  }
+  .member-name {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 0.95rem;
+    letter-spacing: -0.01em;
+    color: #fff;
+  }
+  .member-roll {
+    font-size: 0.7rem;
+    color: var(--accent);
+    letter-spacing: 0.04em;
+    margin-top: 2px;
+    font-weight: 600;
+  }
+  .ref-list {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+  .ref-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.25rem;
+    border-left: 3px solid var(--accent3);
+    box-shadow: var(--shadow-card);
+  }
+  .ref-item:hover { border-left-color: var(--accent); }
+  .ref-num {
+    font-size: 0.62rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 0.4rem;
+  }
+  .ref-cite {
+    font-size: 0.78rem;
+    line-height: 1.6;
+    color: var(--text);
+  }
+  .ref-cite strong { color: var(--accent); font-weight: 700; }
+
+  /* ALERT */
+  .alert {
+    padding: 0.9rem 1.25rem;
+    border-radius: 10px;
+    font-size: 0.8rem;
+    margin-bottom: 1.25rem;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    font-weight: 500;
+  }
+  .alert-warn { background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.3); color: #fde68a; }
+  .alert-success { background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.3); color: #a7f3d0; }
+  .alert-error { background: rgba(244, 63, 94, 0.12); border: 1px solid rgba(244, 63, 94, 0.3); color: #fecdd3; }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.2); }
+
+  /* ANALYSIS SECTION */
+  .analysis-grid {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 1.25rem;
+    margin-bottom: 1.25rem;
+  }
+  .score-dial-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.75rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    box-shadow: var(--shadow-card);
+  }
+  .score-dial-title {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 1.25rem;
+  }
+  .score-dial-svg { width: 190px; height: 190px; }
+  .score-dial-num {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 2.6rem;
+    fill: #fff;
+  }
+  .score-dial-label {
+    font-size: 10px;
+    font-family: var(--font-mono);
+    fill: var(--muted);
+  }
+  .verdict-badge {
+    margin-top: 1.25rem;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 1.05rem;
+    padding: 0.45rem 1.4rem;
+    border-radius: 20px;
+    letter-spacing: 0.02em;
+  }
+  .verdict-bull { background: rgba(16, 185, 129, 0.15); color: var(--bull); border: 1px solid rgba(16, 185, 129, 0.35); }
+  .verdict-bear { background: rgba(244, 63, 94, 0.15); color: var(--bear); border: 1px solid rgba(244, 63, 94, 0.35); }
+  .verdict-vol { background: rgba(245, 158, 11, 0.15); color: var(--vol); border: 1px solid rgba(245, 158, 11, 0.35); }
+  .score-prob {
+    margin-top: 0.75rem;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+  .score-prob strong { color: var(--accent); }
+  .sub-scores {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    box-shadow: var(--shadow-card);
+  }
+  .sub-score-row { margin-bottom: 1.25rem; }
+  .sub-score-row:last-child { margin-bottom: 0; }
+  .sub-score-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.5rem;
+  }
+  .sub-score-name { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.02em; color: #fff; }
+  .sub-score-val { font-family: var(--font-mono); font-weight: 800; font-size: 0.95rem; }
+  .sub-score-track {
+    height: 8px;
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .sub-score-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.8s ease;
+  }
+  .fill-model { background: linear-gradient(90deg, var(--accent3), #818cf8); }
+  .fill-regime { background: linear-gradient(90deg, var(--bull), #34d399); }
+  .fill-backtest { background: linear-gradient(90deg, var(--vol), #fb923c); }
+  .fill-momentum { background: linear-gradient(90deg, var(--accent), #22d3ee); }
+  .reasons-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    margin-bottom: 1.25rem;
+    box-shadow: var(--shadow-card);
+  }
+  .reasons-card h4 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 0.95rem;
+    margin-bottom: 1rem;
+    letter-spacing: -0.01em;
+    color: #fff;
+  }
+  .reason-item {
+    display: flex;
+    gap: 0.85rem;
+    align-items: flex-start;
+    padding: 0.65rem 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    font-size: 0.78rem;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+  .reason-item:last-child { border-bottom: none; }
+  .reason-icon { flex-shrink: 0; font-size: 0.95rem; margin-top: 1px; }
+  .pred-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    box-shadow: var(--shadow-card);
+  }
+  .pred-card h4 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 0.95rem;
+    margin-bottom: 1rem;
+    letter-spacing: -0.01em;
+    color: #fff;
+  }
+  .pred-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+  }
+  .pred-item {
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem;
+    text-align: center;
+    transition: all 0.2s;
+  }
+  .pred-item:hover {
+    border-color: rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.04);
+  }
+  .pred-horizon {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 0.4rem;
+  }
+  .pred-price {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 1.15rem;
+    margin-bottom: 0.25rem;
+    color: #fff;
+  }
+  .pred-chg {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+  .pred-chg.pos { color: var(--bull); }
+  .pred-chg.neg { color: var(--bear); }
+  @media(max-width:900px){
+    .analysis-grid { grid-template-columns: 1fr; }
+    .pred-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  /* ADVANCED ML WIDGETS */
+  .adv-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 1.25rem;
+    margin-bottom: 1.5rem;
+  }
+  .adv-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.35rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    position: relative;
+    overflow: hidden;
+    box-shadow: var(--shadow-card);
+  }
+  .adv-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 3px;
+    height: 100%;
+    background: var(--accent3);
+    opacity: 0.6;
+  }
+  .adv-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .adv-title {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    font-weight: 700;
+  }
+  .adv-icon { font-size: 1.2rem; }
+  .adv-main { margin-top: 0.25rem; }
+  .adv-val {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 1.55rem;
+    letter-spacing: -0.02em;
+    color: #fff;
+  }
+  .adv-sub {
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-top: 0.25rem;
+  }
+  .adv-badge {
+    font-size: 0.62rem;
+    padding: 0.25rem 0.55rem;
+    border-radius: 6px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .badge-pos { background: rgba(16, 185, 129, 0.15); color: var(--bull); border: 1px solid rgba(16, 185, 129, 0.25); }
+  .badge-neg { background: rgba(244, 63, 94, 0.15); color: var(--bear); border: 1px solid rgba(244, 63, 94, 0.25); }
+  .badge-warn { background: rgba(245, 158, 11, 0.15); color: var(--vol); border: 1px solid rgba(245, 158, 11, 0.25); }
+  .badge-blue { background: rgba(99, 102, 241, 0.15); color: #818cf8; border: 1px solid rgba(99, 102, 241, 0.25); }
+  .drift-bar {
+    height: 6px;
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 3px;
+    margin-top: 0.5rem;
+    overflow: hidden;
+  }
+  .drift-fill { height: 100%; background: var(--accent3); transition: width 1s ease; }
+  .mc-range {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    margin-top: 0.5rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--border);
+  }
+
+  /* CHARTS PAGE */
+  #page-charts { grid-template-columns: 1fr; }
+  .charts-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 1.75rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.5rem;
+  }
+  .charts-search-wrap {
+    position: relative;
+    flex: 1;
+    min-width: 280px;
+    max-width: 520px;
+  }
+  .charts-search-wrap .cs-icon {
+    position: absolute;
+    left: 0.9rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    pointer-events: none;
+  }
+  .charts-search-input {
+    width: 100%;
+    background: rgba(15, 22, 36, 0.85);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.75rem 1rem 0.75rem 2.4rem;
+    color: #fff;
+    font-family: var(--font-sans);
+    font-size: 0.85rem;
+    outline: none;
+    transition: all 0.2s;
+  }
+  .charts-search-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+  }
+  .chart-stock-info {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .chart-stock-name {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 1.6rem;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+    color: #fff;
+  }
+  .chart-stock-sym {
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 600;
+    margin-top: 0.2rem;
+  }
+  .chart-price-wrap {
+    display: flex;
+    align-items: baseline;
+    gap: 0.85rem;
+    margin-top: 0.4rem;
+    flex-wrap: wrap;
+  }
+  .chart-price {
+    font-family: var(--font-mono);
+    font-weight: 800;
+    font-size: 2.2rem;
+    letter-spacing: -0.03em;
+    color: #fff;
+  }
+  .chart-chg {
+    font-family: var(--font-mono);
+    font-size: 0.95rem;
+    font-weight: 700;
+  }
+  .chart-chg.pos { color: var(--bull); }
+  .chart-chg.neg { color: var(--bear); }
+  .period-bar {
+    display: flex;
+    gap: 0.4rem;
+    align-items: center;
+    margin-left: auto;
+    background: rgba(255, 255, 255, 0.03);
+    padding: 4px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+  .period-btn {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.4rem 0.8rem;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.02em;
+  }
+  .period-btn:hover { color: #fff; }
+  .period-btn.active {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .chart-main {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: var(--shadow-card);
+  }
+  .chart-loading {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--surface);
+    z-index: 10;
+    font-size: 0.8rem;
+    color: var(--muted);
+    letter-spacing: 0.02em;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .chart-loading-spinner {
+    width: 36px;
+    height: 36px;
+    border: 3px solid rgba(255, 255, 255, 0.1);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #lw-chart { width: 100%; height: 440px; }
+  .stats-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 0.85rem;
+    margin-top: 0.85rem;
+  }
+  .stat-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.85rem 1.1rem;
+    box-shadow: var(--shadow-card);
+  }
+  .stat-box-label {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 0.35rem;
+  }
+  .stat-box-val {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: #fff;
+  }
+  .chart-placeholder {
+    height: 440px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.85rem;
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+  .chart-placeholder .ph-icon { font-size: 2.8rem; opacity: 0.3; }
+  .chart-error { color: var(--bear); font-size: 0.8rem; padding: 1.5rem; text-align: center; }
+
+  /* BACKTEST PAGE */
+  .bt-hero-banner {
+    background: linear-gradient(90deg, rgba(16, 185, 129, 0.12) 0%, rgba(14, 20, 32, 0.4) 100%);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--bull);
+    border-radius: 16px;
+    padding: 1.75rem 2.25rem;
+    margin-bottom: 2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 2rem;
+    box-shadow: var(--shadow-card);
+  }
+  .bt-hero-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 0.5rem;
+  }
+  .bt-hero-val {
+    font-family: var(--font-mono);
+    font-weight: 800;
+    font-size: 3.2rem;
+    color: var(--bull);
+    line-height: 1;
+    letter-spacing: -0.04em;
+  }
+  .bt-hero-right { text-align: right; }
+  .bt-hero-desc {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 0.75rem;
+    max-width: 320px;
+    line-height: 1.5;
+  }
+  .bt-metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 1.25rem;
+    margin-bottom: 1.5rem;
+  }
+  .bt-plot-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.75rem;
+    margin-bottom: 2.5rem;
+    position: relative;
+    display: block;
+    min-height: 400px;
+    clear: both;
+    box-shadow: var(--shadow-card);
+  }
+  #bt-price-chart {
+    width: 100%;
+    height: 360px;
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    position: relative;
+    z-index: 1;
+    margin-bottom: 1rem;
+  }
+  #bt-full-plot {
+    width: 100%;
+    min-height: 360px;
+    display: block;
+    position: relative;
+    z-index: 1;
+  }
+  #bt-full-plot img {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 10px;
+  }
+  .bt-table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    box-shadow: var(--shadow-card);
+  }
+  .bt-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.78rem;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .bt-table th {
+    text-align: left;
+    color: var(--muted);
+    text-transform: uppercase;
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    padding: 0.85rem 1rem;
+    background: rgba(255, 255, 255, 0.03);
+    border-bottom: 1px solid var(--border);
+  }
+  .bt-table td {
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  }
+  .bt-table tr:last-child td { border-bottom: none; }
+  .bt-row-head { font-weight: 700; color: #fff; }
+  .bt-val-pos { color: var(--bull); font-weight: 700; font-family: var(--font-mono); }
+  .bt-val-neg { color: var(--bear); font-weight: 700; font-family: var(--font-mono); }
+  .stock-search-wrap { position: relative; }
+  .stock-search-wrap .search-icon {
+    position: absolute;
+    left: 0.85rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 0.85rem;
+    pointer-events: none;
+  }
+  .stock-search-input {
+    width: 100%;
+    background: rgba(15, 22, 36, 0.85);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.7rem 0.9rem 0.7rem 2.3rem;
+    color: #fff;
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
+    outline: none;
+    transition: all 0.2s;
+  }
+  .stock-search-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+  }
+  .stock-dropdown {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    background: var(--surface-solid);
+    border: 1px solid var(--border-hover);
+    border-radius: 10px;
+    max-height: 280px;
+    overflow-y: auto;
+    z-index: 999;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.8);
+    display: none;
+  }
+  .stock-dropdown.open { display: block; }
+  .stock-option {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 0.65rem 1rem;
+    cursor: pointer;
+    transition: background 0.15s;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  }
+  .stock-option:last-child { border-bottom: none; }
+  .stock-option:hover, .stock-option.active-opt { background: rgba(16, 185, 129, 0.08); }
+  .stock-opt-sym {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 0.85rem;
+    color: #fff;
+    min-width: 85px;
+  }
+  .stock-opt-name {
+    font-size: 0.75rem;
+    color: var(--muted);
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .stock-opt-exch {
+    font-size: 0.62rem;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .exch-nse { background: rgba(99, 102, 241, 0.18); color: #818cf8; }
+  .exch-sp { background: rgba(16, 185, 129, 0.18); color: var(--bull); }
+  .search-loading, .search-empty {
+    padding: 0.85rem 1rem;
+    font-size: 0.75rem;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  @media(max-width:900px){
+    .hero, #page-dashboard, #page-run, #page-about, .about-hero { grid-template-columns: 1fr !important; }
+    .metrics-row { grid-template-columns: 1fr 1fr; }
+    .pipeline-steps { grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+    .pipeline-steps::before { display: none; }
+    .nav-links { display: none; }
+    .ref-list, .sparkline-row { grid-template-columns: 1fr; }
+  }
+
+  /* MOVERS PANEL */
+  .movers-panel {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem;
+    margin-bottom: 1.25rem;
+  }
+  .movers-col {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: var(--shadow-card);
+  }
+  .movers-col-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.9rem 1.25rem;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 0.85rem;
+    letter-spacing: -0.01em;
+    border-bottom: 1px solid var(--border);
+  }
+  .winners-header { border-left: 4px solid var(--bull); }
+  .losers-header { border-left: 4px solid var(--bear); }
+  .movers-refresh-tag {
+    font-size: 0.65rem;
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-weight: 500;
+  }
+  .movers-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0;
+  }
+  .mover-card {
+    padding: 0.85rem 1rem;
+    cursor: pointer;
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    transition: all 0.15s;
+    position: relative;
+    overflow: hidden;
+  }
+  .mover-card:nth-child(3n) { border-right: none; }
+  .mover-card:nth-child(n+4) { border-bottom: none; }
+  .mover-card:hover {
+    background: rgba(16, 185, 129, 0.06);
+    transform: scale(1.02);
+    z-index: 2;
+  }
+  .mover-card.loser:hover { background: rgba(244, 63, 94, 0.06); }
+  .mover-sym {
+    font-family: var(--font-mono);
+    font-weight: 800;
+    font-size: 0.85rem;
+    color: #fff;
+    margin-bottom: 0.2rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mover-price {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-bottom: 0.35rem;
+  }
+  .mover-chg {
+    font-family: var(--font-mono);
+    font-weight: 800;
+    font-size: 0.9rem;
+  }
+  .mover-chg.pos { color: var(--bull); }
+  .mover-chg.neg { color: var(--bear); }
+  .mover-bar {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: 2px;
+    transition: width 0.6s ease;
+  }
+  .mover-bar.pos { background: var(--bull); }
+  .mover-bar.neg { background: var(--bear); }
+
+  /* LIVE BADGE */
+  .live-badge {
+    font-size: 0.65rem;
+    padding: 0.2rem 0.55rem;
+    border-radius: 20px;
+    background: rgba(16, 185, 129, 0.15);
+    color: var(--accent);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    letter-spacing: 0.04em;
+    animation: pulse 1.5s infinite;
+    margin-left: 0.5rem;
+  }
+
+  /* INTELLIGENCE ALERTS */
+  #intel-toasts {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    width: 390px;
+    pointer-events: none;
+  }
+  .intel-toast {
+    background: rgba(14, 20, 32, 0.95);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.35rem;
+    pointer-events: auto;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+    transform: translateX(100%);
+    animation: slideIn 0.4s forwards cubic-bezier(0.16, 1, 0.3, 1);
+    position: relative;
+    overflow: hidden;
+  }
+  @keyframes slideIn { to { transform: translateX(0); } }
+  .intel-toast::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 4px;
+    height: 100%;
+  }
+  .intel-toast.high::before { background: var(--bear); }
+  .intel-toast.moderate::before { background: var(--vol); }
+  .intel-toast.info::before { background: var(--accent3); }
+  .intel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.85rem;
+  }
+  .intel-label {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+  .intel-label span {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+  }
+  .high .intel-label { color: var(--bear); }
+  .high .intel-label span { background: var(--bear); box-shadow: 0 0 8px var(--bear); }
+  .moderate .intel-label { color: var(--vol); }
+  .moderate .intel-label span { background: var(--vol); box-shadow: 0 0 8px var(--vol); }
+  .info .intel-label { color: #818cf8; }
+  .info .intel-label span { background: #818cf8; box-shadow: 0 0 8px #818cf8; }
+  .intel-title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 0.9rem;
+    line-height: 1.45;
+    margin-bottom: 0.85rem;
+    color: #fff;
+  }
+  .intel-impacts {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .intel-impact-item {
+    background: rgba(255, 255, 255, 0.035);
+    border-radius: 6px;
+    padding: 0.55rem 0.85rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.72rem;
+  }
+  .intel-sector { font-weight: 600; color: #fff; }
+  .intel-move {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-weight: 800;
+    font-family: var(--font-mono);
+  }
+  .intel-move.up { color: var(--bull); }
+  .intel-move.down { color: var(--bear); }
+  .intel-close {
+    position: absolute;
+    top: 0.85rem;
+    right: 0.85rem;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+  .intel-close:hover { color: #fff; }
+
+  /* INTEL FEED */
+  .intel-feed-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: var(--shadow-card);
+  }
+  .intel-feed-header {
+    padding: 1rem 1.35rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .intel-feed-title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: #fff;
+  }
+  .intel-feed-body {
+    max-height: 500px;
+    overflow-y: auto;
+    padding: 0.5rem;
+  }
+  .intel-feed-item {
+    padding: 1.1rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    position: relative;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .intel-feed-item:hover { background: rgba(255, 255, 255, 0.025); }
+  .intel-feed-time {
+    font-size: 0.65rem;
+    color: var(--muted);
+    margin-bottom: 0.4rem;
+  }
+  .intel-feed-text {
+    font-size: 0.78rem;
+    line-height: 1.55;
+    color: var(--text);
+    font-weight: 500;
+    margin-bottom: 0.5rem;
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">Fin<span>Cast</span> <span style="font-size:0.65rem;background:rgba(99,102,241,0.2);color:var(--accent3);padding:2px 8px;border-radius:4px;border:1px solid rgba(99,102,241,0.4);margin-left:6px;">ARTEMIS v2</span></div>
+  <div class="nav-links">
+    <a class="active" onclick="showPage('home')">Overview</a>
+    <a onclick="showPage('dashboard')">Dashboard</a>
+    <a onclick="showPage('deeplearning')" style="color:var(--accent);font-weight:700;">⚡ Deep Learning</a>
+    <a onclick="showPage('backtest')">Backtest</a>
+    <a onclick="showPage('charts')">Charts</a>
+    <a onclick="showPage('relationship')">Relationship</a>
+    <a onclick="showPage('run')">Run Pipeline</a>
+    <a onclick="showPage('about')">About</a>
+    <a href="http://localhost:8501" target="_blank" style="color:var(--accent3);border:1px solid rgba(99,102,241,0.4);border-radius:4px;padding:3px 8px;font-weight:700;">Streamlit Suite ↗</a>
+  </div>
+  <div class="nav-status">
+    <div class="status-dot" id="server-dot" style="background:var(--muted);animation:none;"></div>
+    <span id="server-status">CONNECTING...</span>
+  </div>
+</nav>
+
+<!-- ═══════════════ HOME ═══════════════ -->
+<main id="page-home" class="active">
+  <div class="hero full-col">
+    <div>
+      <div class="hero-label">22AIE213 — Machine Learning &amp; Deep Learning</div>
+      <h1>Multimodal<br/><em>Deep Learning</em><br/>&amp; Forecasting</h1>
+      <p>Combining Classical ML (RF, XGBoost, HMM) with State-of-the-Art Deep Learning: <strong>LSTM, GRU, Financial Transformer, Temporal Fusion Transformer (TFT), Candlestick CNN (Grad-CAM), and Vision Transformer (ViT)</strong>.</p>
+      <div class="hero-actions">
+        <button class="btn btn-primary" onclick="showPage('deeplearning')">⚡ View Deep Learning Models</button>
+        <a href="http://localhost:8501" target="_blank" class="btn btn-ghost" style="border-color:var(--accent3);color:var(--accent3);font-weight:700;">🚀 Open ARTEMIS Live Suite (Port 8501) ↗</a>
+        <button class="btn btn-ghost" onclick="showPage('dashboard')">View Classical ML</button>
+      </div>
+    </div>
+    <div class="ticker-card">
+      <div class="ticker-card-label">Configured Assets</div>
+      <div class="ticker-list" id="ticker-list">
+        <div style="color:var(--muted);font-size:.72rem;padding:1rem 0;">Loading config from server...</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pipeline full-col">
+    <div class="section-header">
+      <span class="section-title">Pipeline Architecture</span>
+      <span class="section-sub">6 sequential steps</span>
+    </div>
+    <div class="pipeline-steps">
+      <div class="pipeline-step"><div class="step-num done">01</div><div class="step-label">Data<br/>Ingestion</div></div>
+      <div class="pipeline-step"><div class="step-num done">02</div><div class="step-label">Feature<br/>Engineering</div></div>
+      <div class="pipeline-step"><div class="step-num done">03</div><div class="step-label">Regime<br/>Detection</div></div>
+      <div class="pipeline-step"><div class="step-num done">04</div><div class="step-label">Model<br/>Training</div></div>
+      <div class="pipeline-step"><div class="step-num done">05</div><div class="step-label">SHAP<br/>Explainability</div></div>
+      <div class="pipeline-step"><div class="step-num done">06</div><div class="step-label">Portfolio<br/>Backtest</div></div>
+    </div>
+  </div>
+
+  <div class="full-col">
+    <div class="section-header">
+      <span class="section-title">Core Components</span>
+      <span class="section-sub">System modules</span>
+    </div>
+    <div class="cards-grid">
+      <div class="card"><div class="card-icon green">📡</div><h3>Multi-Asset Data</h3><p>Integrates stocks (NSE/NYSE), gold futures, silver, forex pairs, and financial news via yfinance. 20+ years of daily OHLCV data cached locally.</p></div>
+      <div class="card"><div class="card-icon orange">⚡</div><h3>40+ Features</h3><p>RSI, MACD, Bollinger Bands, OBV, rolling volatility, EMA/SMA crossovers, cross-asset correlations, and log-return statistics.</p></div>
+      <div class="card"><div class="card-icon purple">🔮</div><h3>HMM Regime Detection</h3><p>Hidden Markov Model identifies Bull, Bear, and High-Volatility market regimes from latent return and volatility patterns.</p></div>
+      <div class="card"><div class="card-icon yellow">🤖</div><h3>3 ML Classifiers</h3><p>Random Forest, Gradient Boosting, and Logistic Regression trained on a chronological split. No shuffling — no look-ahead bias.</p></div>
+      <div class="card"><div class="card-icon green">💡</div><h3>SHAP Explainability</h3><p>Every prediction is explained using SHapley Additive Explanations — showing exactly which features drove each forecast.</p></div>
+      <div class="card"><div class="card-icon orange">📈</div><h3>Portfolio Backtester</h3><p>Long-only strategy simulator computing Sharpe, Sortino, CAGR, max drawdown, and win rate versus a buy-and-hold benchmark.</p></div>
+    </div>
+  </div>
+</main>
+
+<div id="intel-toasts"></div>
+
+<!-- ═══════════════ DASHBOARD ═══════════════ -->
+<main id="page-dashboard">
+  <div class="sidebar">
+    <div class="sidebar-card">
+      <h4>Last Run</h4>
+      <div id="sb-ticker" style="font-family:var(--font-display);font-weight:800;font-size:1.4rem;letter-spacing:-.02em;color:var(--accent);">—</div>
+      <div id="sb-rows" style="font-size:.62rem;color:var(--muted);margin-top:.25rem;">No results yet</div>
+    </div>
+    <div class="sidebar-card">
+      <h4>Regime Distribution</h4>
+      <div id="regime-donut" style="text-align:center;padding:.5rem 0;">
+        <svg viewBox="0 0 120 120" width="120" style="display:block;margin:0 auto .75rem;">
+          <circle cx="60" cy="60" r="48" fill="none" stroke="#1e2833" stroke-width="16"/>
+          <circle id="donut-bull" cx="60" cy="60" r="48" fill="none" stroke="#00e5a0" stroke-width="16" stroke-dasharray="0 302" stroke-dashoffset="-18" stroke-linecap="round"/>
+          <circle id="donut-bear" cx="60" cy="60" r="48" fill="none" stroke="#ff4560" stroke-width="16" stroke-dasharray="0 302" stroke-dashoffset="-18" stroke-linecap="round"/>
+          <circle id="donut-vol"  cx="60" cy="60" r="48" fill="none" stroke="#f5a623" stroke-width="16" stroke-dasharray="0 302" stroke-dashoffset="-18" stroke-linecap="round"/>
+          <text id="donut-pct" x="60" y="57" text-anchor="middle" fill="#e6edf3" font-size="13" font-family="Syne" font-weight="800">—</text>
+          <text x="60" y="70" text-anchor="middle" fill="#7d8590" font-size="7" font-family="Space Mono">Bull Market</text>
+        </svg>
+        <div id="regime-legend" style="display:flex;flex-direction:column;gap:.4rem;font-size:.62rem;">
+          <div style="color:var(--muted);">Run pipeline to see regimes</div>
+        </div>
+      </div>
+    </div>
+    <div class="sidebar-card">
+      <h4>Best Model</h4>
+      <div id="sb-best-model" style="font-family:var(--font-display);font-weight:700;font-size:.9rem;margin-bottom:.5rem;color:var(--accent);">—</div>
+      <div id="sb-roc" style="font-size:.62rem;color:var(--muted);">ROC-AUC: —</div>
+      <div id="sb-acc" style="font-size:.62rem;color:var(--muted);margin-top:.2rem;">Accuracy: —</div>
+    </div>
+  </div>
+
+  <div>
+    <div id="no-results-alert" class="alert alert-warn">
+      ⚠ No results yet — go to <strong>Run Pipeline</strong> and execute the pipeline first.
+    </div>
+
+    <div class="metrics-row">
+      <div class="metric-widget green"><div class="metric-label">Strategy CAGR</div><div class="metric-value green" id="m-cagr">—</div><div class="metric-sub" id="m-cagr-sub">vs — buy & hold</div></div>
+      <div class="metric-widget blue"><div class="metric-label">Sharpe Ratio</div><div class="metric-value blue" id="m-sharpe">—</div><div class="metric-sub">Risk-adjusted return</div></div>
+      <div class="metric-widget red"><div class="metric-label">Max Drawdown</div><div class="metric-value red" id="m-dd">—</div><div class="metric-sub">Peak-to-trough loss</div></div>
+      <div class="metric-widget orange"><div class="metric-label">Win Rate</div><div class="metric-value orange" id="m-wr">—</div><div class="metric-sub">Profitable trades</div></div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <div><div class="chart-card-title">Model Performance Comparison</div><div class="chart-card-sub">Test set metrics — chronological split</div></div>
+        <span class="tag tag-blue" id="results-tag">No Data</span>
+      </div>
+      <table class="model-table">
+        <thead><tr><th>Model</th><th>Test Accuracy</th><th>Test ROC-AUC</th><th>Status</th></tr></thead>
+        <tbody id="model-table-body">
+          <tr><td colspan="4" style="text-align:center;color:var(--muted);padding:1.5rem;">Run the pipeline to see results</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ═══ ANALYSIS SECTION ═══ -->
+    <div class="section-header" id="analysis-section" style="display:none;">
+      <span class="section-title">AI Stock Analysis</span>
+      <span class="section-sub">Score-based verdict & predictions</span>
+    </div>
+
+    <div class="analysis-grid" id="analysis-grid" style="display:none;">
+      <!-- Dial + Verdict -->
+      <div class="score-dial-wrap">
+        <div class="score-dial-title">Composite Score</div>
+        <svg class="score-dial-svg" viewBox="0 0 180 180">
+          <circle cx="90" cy="90" r="72" fill="none" stroke="#1e2833" stroke-width="14" stroke-dasharray="226 226" stroke-dashoffset="-113" stroke-linecap="round"/>
+          <circle id="dial-fill" cx="90" cy="90" r="72" fill="none" stroke="#00e5a0" stroke-width="14" stroke-dasharray="0 452" stroke-dashoffset="-113" stroke-linecap="round" style="transition:stroke-dasharray 1.2s ease;"/>
+          <text id="dial-num" x="90" y="84" text-anchor="middle" class="score-dial-num">—</text>
+          <text x="90" y="100" text-anchor="middle" class="score-dial-label">out of 100</text>
+        </svg>
+        <div id="verdict-badge" class="verdict-badge verdict-vol">—</div>
+        <div class="score-prob">ML Bull Probability: <strong id="bull-prob">—</strong></div>
+        <div style="margin-top:.5rem;font-size:.6rem;color:var(--muted);text-align:center;">Last Price: <span id="last-price" style="color:var(--text);">—</span></div>
+      </div>
+
+      <!-- Sub-scores -->
+      <div class="sub-scores">
+        <div style="font-family:var(--font-display);font-weight:700;font-size:.85rem;margin-bottom:1rem;letter-spacing:-.01em;">Score Breakdown</div>
+        <div class="sub-score-row">
+          <div class="sub-score-header">
+            <span class="sub-score-name">🤖 Model Performance</span>
+            <span class="sub-score-val" id="s-model">—</span>
+          </div>
+          <div class="sub-score-track"><div class="sub-score-fill fill-model" id="sf-model" style="width:0%"></div></div>
+          <div style="font-size:.6rem;color:var(--muted);margin-top:.25rem;">ROC-AUC &amp; Accuracy of best classifier (max 25)</div>
+        </div>
+        <div class="sub-score-row">
+          <div class="sub-score-header">
+            <span class="sub-score-name">📈 Market Regime</span>
+            <span class="sub-score-val" id="s-regime">—</span>
+          </div>
+          <div class="sub-score-track"><div class="sub-score-fill fill-regime" id="sf-regime" style="width:0%"></div></div>
+          <div style="font-size:.6rem;color:var(--muted);margin-top:.25rem;">Bull vs Bear regime distribution (max 25)</div>
+        </div>
+        <div class="sub-score-row">
+          <div class="sub-score-header">
+            <span class="sub-score-name">💼 Backtest Quality</span>
+            <span class="sub-score-val" id="s-backtest">—</span>
+          </div>
+          <div class="sub-score-track"><div class="sub-score-fill fill-backtest" id="sf-backtest" style="width:0%"></div></div>
+          <div style="font-size:.6rem;color:var(--muted);margin-top:.25rem;">CAGR, Sharpe ratio &amp; Win rate (max 25)</div>
+        </div>
+        <div class="sub-score-row">
+          <div class="sub-score-header">
+            <span class="sub-score-name">⚡ Price Momentum</span>
+            <span class="sub-score-val" id="s-momentum">—</span>
+          </div>
+          <div class="sub-score-track"><div class="sub-score-fill fill-momentum" id="sf-momentum" style="width:0%"></div></div>
+          <div style="font-size:.6rem;color:var(--muted);margin-top:.25rem;">50-day &amp; 200-day price momentum (max 25)</div>
+        </div>
+        <div style="margin-top:1rem;padding:.75rem;background:var(--surface2);border-radius:8px;display:grid;grid-template-columns:1fr 1fr;gap:.5rem;font-size:.65rem;">
+          <div>50d Return: <span id="ret50" style="font-weight:700;">—</span></div>
+          <div>200d Return: <span id="ret200" style="font-weight:700;">—</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reasons -->
+    <div class="reasons-card" id="reasons-card" style="display:none;">
+      <h4>Why this verdict?</h4>
+      <div id="reasons-list"></div>
+    </div>
+
+    <!-- Price Predictions -->
+    <div class="pred-card" id="pred-card" style="display:none;">
+      <h4>🔮 Price Predictions</h4>
+      <div class="pred-grid" id="pred-grid"></div>
+      <div style="margin-top:.75rem;font-size:.6rem;color:var(--muted);line-height:1.6;">⚠ Predictions are probabilistic estimates based on ML model confidence and historical return distributions. Not financial advice.</div>
+    </div>
+    <!-- ═══ ADVANCED ML INTELLIGENCE ═══ -->
+    <div class="section-header" id="adv-section" style="display:none;">
+      <span class="section-title">Deep Learning & Intelligence</span>
+      <span class="section-sub">Unsupervised anomalies, NLP & probabilistic forecasting</span>
+    </div>
+
+    <div class="adv-grid" id="adv-grid" style="display:none;">
+      <!-- Sentiment NLP -->
+      <div class="adv-card">
+        <div class="adv-header"><span class="adv-title">Sentiment (NLP)</span><span class="adv-icon">🧠</span></div>
+        <div class="adv-main">
+          <div class="adv-val" id="adv-sent-val">—</div>
+          <div class="adv-sub" id="adv-sent-sub">Analyzed 0 recent news headlines</div>
+        </div>
+        <div id="adv-sent-badge" class="adv-badge badge-blue">Processing</div>
+      </div>
+
+      <!-- Anomaly Detection -->
+      <div class="adv-card">
+        <div class="adv-header"><span class="adv-title">Anomaly Detector</span><span class="adv-icon">🛡️</span></div>
+        <div class="adv-main">
+          <div class="adv-val" id="adv-ano-val">Normal</div>
+          <div class="adv-sub" id="adv-ano-sub">0 outliers in history (0%)</div>
+        </div>
+        <div id="adv-ano-badge" class="adv-badge badge-pos">Healthy</div>
+      </div>
+
+      <!-- Monte Carlo -->
+      <div class="adv-card">
+        <div class="adv-header"><span class="adv-title">30D Monte Carlo</span><span class="adv-icon">🎲</span></div>
+        <div class="adv-main">
+          <div class="adv-val" id="adv-mc-val">—</div>
+          <div class="adv-sub">90% Confidence Interval (1k sims)</div>
+          <div class="mc-range">
+            <span id="adv-mc-low" style="color:var(--bear)">—</span>
+            <span id="adv-mc-high" style="color:var(--bull)">—</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Clustering -->
+      <div class="adv-card">
+        <div class="adv-header"><span class="adv-title">Cluster Parallel</span><span class="adv-icon">🧶</span></div>
+        <div class="adv-main">
+          <div class="adv-val" id="adv-clu-val">—</div>
+          <div class="adv-sub" id="adv-clu-sub">Matching historical market days found</div>
+        </div>
+        <div class="adv-badge badge- blue">K-Means Labeled</div>
+      </div>
+
+      <!-- Walk-Forward (Anti-Cheat) -->
+      <div class="adv-card">
+        <div class="adv-header"><span class="adv-title">Anti-Cheat Validation</span><span class="adv-icon">🏁</span></div>
+        <div class="adv-main">
+          <div class="adv-val" id="adv-wf-val">—</div>
+          <div class="adv-sub" id="adv-wf-sub">Zero Look-Ahead Accuracy</div>
+        </div>
+        <div class="adv-badge badge-pos" id="adv-wf-badge">Verified</div>
+      </div>
+    </div>
+    <!-- Plots from actual pipeline -->
+    <div class="section-header">
+      <span class="section-title">Generated Plots</span>
+      <span class="section-sub">Saved from last run</span>
+    </div>
+    <div class="plots-grid" id="plots-grid">
+      <div class="plot-card"><div class="plot-card-header">Market Regimes (HMM)</div><div class="plot-placeholder" id="ph-regimes">Run pipeline to generate</div></div>
+      <div class="plot-card"><div class="plot-card-header">SHAP Feature Importance</div><div class="plot-placeholder" id="ph-shap">Run pipeline to generate</div></div>
+      <div class="plot-card"><div class="plot-card-header">Portfolio Backtest</div><div class="plot-placeholder" id="ph-backtest">Run pipeline to generate</div></div>
+      <div class="plot-card"><div class="plot-card-header">XGBoost Feature Importance</div><div class="plot-placeholder" id="ph-xgb">Run pipeline to generate</div></div>
+      <div class="plot-card"><div class="plot-card-header">Random Forest Importance</div><div class="plot-placeholder" id="ph-rf">Run pipeline to generate</div></div>
+    </div>
+
+    <!-- ═══ INTELLIGENCE FEED ═══ -->
+    <div class="section-header" style="margin-top:2rem;">
+      <span class="section-title">Global Intelligence Feed</span>
+      <span class="section-sub">Live real-world event monitoring</span>
+    </div>
+    <div class="intel-feed-panel">
+      <div class="intel-feed-header">
+        <div class="intel-feed-title">Recent Intelligence Alerts</div>
+        <span class="tag tag-blue" id="intel-count">Monitoring Live</span>
+      </div>
+      <div id="intel-feed-body" class="intel-feed-body">
+        <div style="padding:2rem; text-align:center; color:var(--muted); font-size:.72rem;">Waiting for live alerts...</div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ═══════════════ BACKTEST ═══════════════ -->
+<main id="page-backtest">
+  <div class="bt-hero-banner">
+    <div class="bt-hero-left">
+      <div class="bt-hero-label">Anti-Cheat Validation Accuracy</div>
+      <div class="bt-hero-val" id="bt-hero-acc">—%</div>
+    </div>
+    <div class="bt-hero-right">
+      <div id="bt-hero-status" class="tag tag-gray">Waiting for run...</div>
+      <div class="bt-hero-desc">Verified via Walk-Forward cross-validation (zero look-ahead bias)</div>
+    </div>
+  </div>
+
+  <div class="section-header">
+    <span class="section-title">Backtest Laboratory</span>
+    <span class="section-sub">Quantitative strategy validation hub</span>
+  </div>
+
+  <div class="bt-metrics-grid">
+    <div class="stat-card">
+      <div class="stat-label">Walk-Forward Accuracy</div>
+      <div class="stat-val" id="bt-wf-acc">—</div>
+      <div class="stat-sub">Anti-Cheat Verified</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Strategy CAGR</div>
+      <div class="stat-val" id="bt-cagr">—</div>
+      <div class="stat-sub" id="bt-cagr-sub">Compounded growth</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Sharpe Ratio</div>
+      <div class="stat-val" id="bt-sharpe">—</div>
+      <div class="stat-sub">Risk-adjusted return</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Max Drawdown</div>
+      <div class="stat-val" id="bt-maxdd" style="color:var(--bear)">—</div>
+      <div class="stat-sub">Peak-to-valley loss</div>
+    </div>
+  </div>
+
+  <div class="bt-plot-wrap">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+      <div style="font-family:var(--font-display);font-weight:700;font-size:1.1rem;">Underlying Stock Price (OHLCV)</div>
+      <span class="tag tag-gray" id="bt-price-ticker">No Ticker</span>
+    </div>
+    <div id="bt-price-chart" style="height:350px;background:var(--surface2);border-radius:8px;"></div>
+  </div>
+
+  <div class="bt-plot-wrap">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+      <div style="font-family:var(--font-display);font-weight:700;font-size:1.1rem;">Equity Curve Performance</div>
+      <span class="tag tag-blue">Strategy vs Buy &amp; Hold</span>
+    </div>
+    <div class="plot-placeholder" id="bt-full-plot" style="height:400px;">Run pipeline to view detailed backtest</div>
+  </div>
+
+  <div class="bt-table-wrap">
+    <div style="font-family:var(--font-display);font-weight:700;font-size:.9rem;margin-bottom:1rem;">Detailed Metrics Comparison</div>
+    <table class="bt-table">
+      <thead>
+        <tr><th>Metric</th><th>ML Strategy</th><th>Buy &amp; Hold</th><th>Outperformance</th></tr>
+      </thead>
+      <tbody id="bt-metrics-body">
+        <tr><td colspan="4" style="text-align:center;color:var(--muted);padding:2rem;">Run pipeline for side-by-side analysis</td></tr>
+      </tbody>
+    </table>
+    <div id="bt-strategy-note" style="margin-top:.8rem;color:var(--muted);font-size:.75rem;line-height:1.5;"></div>
+  </div>
+</main>
+
+<!-- ═══════════════ RELATIONSHIP ═══════════════ -->
+<main id="page-relationship">
+  <div class="full-col">
+    <div class="charts-header">
+      <div style="display:flex; gap:1rem; flex:1; min-width:300px; align-items:center;">
+        <div class="charts-search-wrap" style="flex:1;">
+          <span class="cs-icon">🔍</span>
+          <input class="charts-search-input" id="rel-t1-input" placeholder="Primary Stock (e.g. AAPL)" autocomplete="off">
+          <div class="stock-dropdown" id="rel-t1-dropdown"></div>
+        </div>
+        <div style="font-family:var(--font-display); font-weight:800; color:var(--accent);">VS</div>
+        <div class="charts-search-wrap" style="flex:1;">
+          <span class="cs-icon">🔍</span>
+          <input class="charts-search-input" id="rel-t2-input" placeholder="Secondary Stock (e.g. MSFT)" autocomplete="off">
+          <div class="stock-dropdown" id="rel-t2-dropdown"></div>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="runRelationshipAnalysis()">Analyze Relation</button>
+      <div class="period-bar">
+        <button class="period-btn" data-period="3mo" onclick="setRelPeriod(this)">3M</button>
+        <button class="period-btn" data-period="6mo" onclick="setRelPeriod(this)">6M</button>
+        <button class="period-btn active" data-period="1y" onclick="setRelPeriod(this)">1Y</button>
+        <button class="period-btn" data-period="5y" onclick="setRelPeriod(this)">5Y</button>
+      </div>
+    </div>
+
+    <div id="rel-loading" class="chart-loading" style="display:none; position:relative; height:100px; background:transparent;">
+        <div class="chart-loading-spinner"></div>
+        <span>Analyzing relationship...</span>
+    </div>
+
+    <div id="rel-results" style="display:none;">
+      <div class="metrics-row">
+        <div class="metric-widget blue"><div class="metric-label">Correlation</div><div class="metric-value blue" id="rel-corr">—</div><div class="metric-sub" id="rel-corr-label">Pearson Coefficient</div></div>
+        <div class="metric-widget blue" style="--accent:var(--accent3)"><div class="metric-label">Beta (β)</div><div class="metric-value blue" id="rel-beta" style="color:var(--accent3)">—</div><div class="metric-sub">Relative Volatility</div></div>
+        <div class="metric-widget green"><div class="metric-label">Primary</div><div class="metric-value green" id="rel-name1" style="font-size:1rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">—</div><div class="metric-sub" id="rel-t1-sym">—</div></div>
+        <div class="metric-widget orange"><div class="metric-label">Secondary</div><div class="metric-value orange" id="rel-name2" style="font-size:1rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">—</div><div class="metric-sub" id="rel-t2-sym">—</div></div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div><div class="chart-card-title">Normalized Price Comparison</div><div class="chart-card-sub">Base 100 — Relative performance over time</div></div>
+        </div>
+        <div id="rel-comparison-chart" style="height:350px;"></div>
+      </div>
+
+      <div class="plots-grid">
+        <div class="plot-card">
+          <div class="plot-card-header">Daily Returns Correlation (Scatter)</div>
+          <div style="padding:1rem; background:var(--surface2);">
+            <canvas id="rel-scatter-chart" height="250"></canvas>
+          </div>
+        </div>
+        <div class="plot-card">
+          <div class="plot-card-header">Rolling 30-Day Correlation</div>
+          <div style="padding:1rem; background:var(--surface2);">
+            <canvas id="rel-rolling-chart" height="250"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="rel-placeholder" class="chart-placeholder">
+       <div class="ph-icon">🤝</div>
+       <div>Select two stocks to see their price relationship and correlation.</div>
+    </div>
+  </div>
+</main>
+<main id="page-charts">
+  <div class="full-col">
+
+    <!-- Smart Search + Live Price Header -->
+    <div class="charts-header">
+      <div class="charts-search-wrap" id="charts-search-wrap-outer">
+        <span class="cs-icon">🔍</span>
+        <input class="charts-search-input" id="chart-search-input"
+               placeholder="Smart search: Apple, RELIANCE, TSLA, NVDA…"
+               autocomplete="off" spellcheck="false"/>
+        <div class="stock-dropdown" id="chart-dropdown"></div>
+      </div>
+      <div class="chart-stock-info" id="chart-stock-info" style="display:none;">
+        <div>
+          <div class="chart-stock-name" id="chart-name">—</div>
+          <div class="chart-stock-sym" id="chart-sym">—</div>
+        </div>
+        <div class="chart-price-wrap">
+          <span class="chart-price" id="chart-price">—</span>
+          <span class="chart-chg" id="chart-chg"></span>
+          <span class="live-badge" id="live-badge" style="display:none;">● LIVE</span>
+        </div>
+      </div>
+      <div class="period-bar" id="period-bar">
+        <button class="period-btn" data-period="2m"  onclick="setPeriod(this)">2M</button>
+        <button class="period-btn" data-period="5m"  onclick="setPeriod(this)">5M</button>
+        <button class="period-btn" data-period="1w"  onclick="setPeriod(this)">1W</button>
+        <button class="period-btn" data-period="1mo" onclick="setPeriod(this)">1M</button>
+        <button class="period-btn" data-period="3mo" onclick="setPeriod(this)">3M</button>
+        <button class="period-btn" data-period="6mo" onclick="setPeriod(this)">6M</button>
+        <button class="period-btn active" data-period="1y" onclick="setPeriod(this)">1Y</button>
+        <button class="period-btn" data-period="5y"  onclick="setPeriod(this)">5Y</button>
+      </div>
+    </div>
+
+    <!-- Top Movers Panel -->
+    <div class="movers-panel" id="movers-panel">
+      <div class="movers-col">
+        <div class="movers-col-header winners-header">
+          <span>🚀 Top Winners</span>
+          <span class="movers-refresh-tag" id="movers-ts">Loading…</span>
+        </div>
+        <div class="movers-grid" id="movers-winners">
+          <div class="mover-skeleton"></div><div class="mover-skeleton"></div>
+          <div class="mover-skeleton"></div><div class="mover-skeleton"></div>
+          <div class="mover-skeleton"></div><div class="mover-skeleton"></div>
+        </div>
+      </div>
+      <div class="movers-col">
+        <div class="movers-col-header losers-header">
+          <span>📉 Top Losers</span>
+        </div>
+        <div class="movers-grid" id="movers-losers">
+          <div class="mover-skeleton"></div><div class="mover-skeleton"></div>
+          <div class="mover-skeleton"></div><div class="mover-skeleton"></div>
+          <div class="mover-skeleton"></div><div class="mover-skeleton"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Chart -->
+    <div class="chart-main">
+      <div class="chart-loading" id="chart-loading" style="display:none;">
+        <div class="chart-loading-spinner"></div>
+        <span id="chart-loading-msg">Fetching data…</span>
+      </div>
+      <div id="lw-chart">
+        <div class="chart-placeholder">
+          <div class="ph-icon">📈</div>
+          <div>Click a stock card above or search to view its live chart</div>
+          <div style="font-size:.62rem;color:var(--border);margin-top:.25rem;">Powered by TradingView Lightweight Charts · NSE &amp; S&amp;P 500</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stats-strip" id="stats-strip" style="display:none;">
+      <div class="stat-box"><div class="stat-box-label">Volume</div><div class="stat-box-val" id="st-vol">—</div></div>
+      <div class="stat-box"><div class="stat-box-label">Avg Volume</div><div class="stat-box-val" id="st-avgvol">—</div></div>
+      <div class="stat-box"><div class="stat-box-label">Market Cap</div><div class="stat-box-val" id="st-mcap">—</div></div>
+      <div class="stat-box"><div class="stat-box-label">P/E Ratio</div><div class="stat-box-val" id="st-pe">—</div></div>
+      <div class="stat-box"><div class="stat-box-label">52W High</div><div class="stat-box-val" id="st-52h">—</div></div>
+      <div class="stat-box"><div class="stat-box-label">52W Low</div><div class="stat-box-val" id="st-52l">—</div></div>
+      <div class="stat-box"><div class="stat-box-label">Sector</div><div class="stat-box-val" id="st-sector" style="font-size:.72rem;">—</div></div>
+      <div class="stat-box"><div class="stat-box-label">Auto-refresh</div><div class="stat-box-val" id="st-refresh" style="font-size:.65rem;color:var(--accent);">—</div></div>
+    </div>
+  </div>
+</main>
+
+<!-- ═══════════════ RUN PIPELINE ═══════════════ -->
+<main id="page-run">
+  <div class="config-panel">
+    <h3>⚙ Pipeline Configuration</h3>
+    <div class="form-group">
+      <label class="form-label">Stock Ticker</label>
+      <div class="stock-search-wrap">
+        <span class="search-icon">🔍</span>
+        <input class="stock-search-input" id="cfg-ticker-search" placeholder="Search by name or symbol (e.g. Apple, AAPL, Reliance)"
+               autocomplete="off" spellcheck="false"/>
+        <div class="stock-dropdown" id="stock-dropdown"></div>
+      </div>
+      <input type="hidden" id="cfg-ticker" value="AAPL"/>
+      <div id="ticker-chosen" style="margin-top:.4rem;font-size:.62rem;color:var(--accent);">Selected: <strong>AAPL</strong></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Start Date</label>
+        <input class="form-input" id="cfg-start" type="date" value="2005-01-01"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">End Date</label>
+        <input class="form-input" id="cfg-end" type="date" value="2026-05-08"/>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Prediction Horizon (days ahead)</label>
+      <input class="form-input" id="cfg-horizon" type="number" value="1" min="1" max="30"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label">HMM Regime States</label>
+      <select class="form-select" id="cfg-hmm">
+        <option value="2">2 — Bull / Bear</option>
+        <option value="3" selected>3 — Bull / Bear / High-Vol</option>
+        <option value="4">4 — Extended</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">PCA Components</label>
+        <input class="form-input" id="cfg-pca" type="number" value="10" min="2" max="50"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Initial Capital ($)</label>
+        <input class="form-input" id="cfg-capital" type="number" value="100000"/>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <button class="btn btn-primary" id="run-btn" style="width:100%;justify-content:center;" onclick="runPipeline()">▶ &nbsp;Run Pipeline</button>
+    <button class="btn btn-ghost" style="width:100%;justify-content:center;margin-top:.5rem;" onclick="clearLog()">✕ &nbsp;Clear Log</button>
+    <div style="margin-top:1rem;font-size:.62rem;color:var(--muted);line-height:1.6;">
+      Results and plots are saved to <span style="color:var(--accent);">results/plots/</span> and accessible in the Dashboard tab after the run completes.
+    </div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:1rem;">
+    <div class="progress-container">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div style="font-family:var(--font-display);font-weight:700;font-size:.9rem;">Pipeline Progress</div>
+        <div id="progress-pct" style="font-size:.72rem;color:var(--accent);">0%</div>
+      </div>
+      <div class="progress-track"><div class="progress-bar" id="progress-bar"></div></div>
+      <div class="progress-meta">
+        <span id="progress-step">Idle — configure and press Run</span>
+        <span id="progress-eta">—</span>
+      </div>
+    </div>
+
+    <div class="log-panel" style="flex:1;">
+      <div class="log-header">
+        <div class="log-title">Live Pipeline Log</div>
+        <div style="display:flex;gap:.5rem;align-items:center;">
+          <div class="status-dot" id="log-dot" style="background:var(--muted);animation:none;"></div>
+          <span id="log-status" style="font-size:.65rem;color:var(--muted);letter-spacing:.06em;">IDLE</span>
+        </div>
+      </div>
+      <div class="log-body" id="log-body">
+        <div class="log-line" style="opacity:1;">
+          <span class="log-time">--:--:--</span>
+          <span class="log-level INFO">INFO</span>
+          <span class="log-msg">FinCast ready. Configure and press <span class="hl">Run Pipeline</span>.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ═══════════════ DEEP LEARNING (ARTEMIS v2) ═══════════════ -->
+<main id="page-deeplearning">
+  <!-- DL Header Card -->
+  <div class="card full-col" style="background:linear-gradient(135deg, rgba(13,17,23,0.95), rgba(99,102,241,0.08)); border-color:rgba(99,102,241,0.3); padding:2rem;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1.5rem;">
+      <div>
+        <div style="display:flex; align-items:center; gap:.75rem; margin-bottom:.5rem;">
+          <span style="background:var(--accent3); color:#fff; font-size:.65rem; padding:3px 8px; border-radius:4px; font-weight:700;">ARTEMIS v2</span>
+          <span style="font-size:.7rem; color:var(--muted); letter-spacing:.1em; text-transform:uppercase;">Adaptive Regime-Aware Explainable Multimodal Deep Learning</span>
+        </div>
+        <h2 style="font-family:var(--font-display); font-size:1.8rem; font-weight:800; letter-spacing:-.02em; margin-bottom:.5rem;">
+          Neural Forecasting &amp; Computer Vision Suite
+        </h2>
+        <p style="color:var(--muted); font-size:.78rem; max-width:850px; line-height:1.7;">
+          State-of-the-art Deep Learning models engineered for financial markets: 
+          <strong>LSTM</strong>, <strong>GRU</strong>, <strong>Financial Transformer</strong>, <strong>Temporal Fusion Transformer (TFT)</strong>, 
+          <strong>Candlestick CNN (EfficientNet-B0 with Grad-CAM)</strong>, <strong>Vision Transformer (ViT-B/16)</strong>, 
+          and <strong>FinBERT Multimodal Sentiment Fusion</strong>.
+        </p>
+      </div>
+      <div style="display:flex; gap:1rem; align-items:center;">
+        <a href="http://localhost:8501" target="_blank" class="btn btn-primary" style="background:linear-gradient(90deg, #6366f1, #00e5a0); color:#000; font-weight:700; padding:.8rem 1.4rem; box-shadow:0 8px 24px rgba(99,102,241,0.3);">
+          🚀 Open Full Streamlit Suite (Port 8501) ↗
+        </a>
+        <button class="btn btn-ghost" onclick="fetchDlMetrics()" style="border-color:var(--accent); color:var(--accent);">↻ Refresh DL Metrics</button>
+      </div>
+    </div>
+  </div>
+
+  <section class="card full-col" style="padding:1.35rem 1.5rem;">
+    <div style="display:flex;justify-content:space-between;gap:1rem;align-items:center;flex-wrap:wrap;margin-bottom:1rem;">
+      <div><div class="section-title" style="font-size:1rem;">ARTEMIS research data coverage</div>
+        <div style="color:var(--muted);font-size:.7rem;margin-top:.3rem;">Availability of the modalities described in the proposal, based on project files and configured loaders.</div></div>
+      <button class="btn btn-ghost" style="padding:.4rem .65rem;font-size:.65rem;" onclick="refreshDatasetCoverage()">↻ Refresh coverage</button>
+    </div>
+    <div id="dataset-coverage-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:.65rem;">
+      <div style="color:var(--muted);font-size:.7rem;">Checking data coverage…</div>
+    </div>
+    <div style="display:flex;gap:.55rem;flex-wrap:wrap;align-items:center;margin-top:1rem;padding-top:.9rem;border-top:1px solid var(--border);">
+      <button class="btn btn-primary" style="padding:.52rem .8rem;font-size:.68rem;" onclick="refreshDatasetSource('market',this)">↓ Refresh market data</button>
+      <button class="btn btn-ghost" style="padding:.52rem .8rem;font-size:.68rem;" onclick="refreshDatasetSource('fred',this)">↓ Fetch FRED macro</button>
+      <button class="btn btn-ghost" style="padding:.52rem .8rem;font-size:.68rem;" onclick="refreshDatasetSource('fear-greed',this)">↓ Fetch Fear &amp; Greed</button>
+      <label class="btn btn-ghost" style="padding:.52rem .8rem;font-size:.68rem;cursor:pointer;">Choose news CSV<input id="news-csv-file" type="file" accept=".csv,text/csv" style="display:none;" onchange="uploadNewsDataset(this)"></label>
+      <span id="dataset-action-message" style="font-size:.65rem;color:var(--muted);flex-basis:100%;">FRED reads <code>FRED_API_KEY</code> from the local <code>.env</code> file. News CSV should include date and headline/title columns; ticker is optional.</span>
+    </div>
+  </section>
+
+  <!-- Deep Learning Model Training & Stock Selection Studio -->
+  <section class="card full-col" style="padding:1.5rem;border:1px solid rgba(99,102,241,.35);background:linear-gradient(135deg,rgba(99,102,241,.10),rgba(13,17,23,.96));">
+    <div style="display:flex;justify-content:space-between;gap:1rem;align-items:flex-start;flex-wrap:wrap;margin-bottom:1.1rem;">
+      <div>
+        <div class="section-title" style="font-size:1.1rem;">⚡ Deep Learning Training &amp; Asset Studio</div>
+        <div style="color:var(--muted);font-size:.76rem;margin-top:.35rem;">Select any equity asset and choose which deep neural architectures (LSTM, CNN, TFT, GRU, Transformer) to train.</div>
+      </div>
+      <div style="display:flex;gap:.5rem;align-items:center;">
+        <span class="tag tag-blue">PyTorch 2.0+</span>
+        <span class="tag tag-orange">Multi-Architecture</span>
+      </div>
+    </div>
+
+    <!-- Asset & Model Controls -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.85rem;align-items:end;">
+      <div class="form-group" style="margin:0;">
+        <span class="form-label">Asset / Stock Selection</span>
+        <select class="form-input" id="dl-ticker-select" onchange="onDlTickerChange(this.value)">
+          <optgroup label="US Tech &amp; Mega-Caps">
+            <option value="AAPL" selected>AAPL — Apple Inc.</option>
+            <option value="MSFT">MSFT — Microsoft Corp.</option>
+            <option value="GOOGL">GOOGL — Alphabet Inc.</option>
+            <option value="AMZN">AMZN — Amazon.com Inc.</option>
+            <option value="NVDA">NVDA — NVIDIA Corp.</option>
+            <option value="TSLA">TSLA — Tesla Inc.</option>
+            <option value="META">META — Meta Platforms</option>
+          </optgroup>
+          <optgroup label="Broad Index ETFs">
+            <option value="SPY">SPY — SPDR S&amp;P 500 ETF</option>
+            <option value="QQQ">QQQ — Invesco Nasdaq 100</option>
+          </optgroup>
+          <optgroup label="Indian Equities (NSE)">
+            <option value="RELIANCE.NS">RELIANCE.NS — Reliance Industries</option>
+            <option value="TCS.NS">TCS.NS — Tata Consultancy</option>
+            <option value="INFY.NS">INFY.NS — Infosys Ltd.</option>
+            <option value="HDFCBANK.NS">HDFCBANK.NS — HDFC Bank</option>
+          </optgroup>
+          <optgroup label="Any Global Asset">
+            <option value="custom">✏️ Enter ANY Ticker Symbol…</option>
+          </optgroup>
+        </select>
+      </div>
+
+      <div class="form-group" style="margin:0;">
+        <span class="form-label">Ticker Symbol (Type ANY Stock)</span>
+        <input class="form-input" id="cnn-ticker" value="AAPL" maxlength="24" placeholder="e.g. AAPL, AMZN, NFLX, INFY.NS" onchange="onTickerInputChange(this.value)"/>
+      </div>
+
+      <div class="form-group" style="margin:0;">
+        <span class="form-label">Epochs (Training Passes)</span>
+        <div style="display:flex;align-items:center;gap:.4rem;">
+          <input class="form-input" id="dl-epochs" type="number" min="1" max="200" value="30" style="width:85px;padding:.4rem .55rem;" title="Total training iterations. Early stopping automatically protects from overfitting when validation loss stabilizes."/>
+          <span style="font-size:.7rem;color:var(--muted);white-space:nowrap;">epochs (Early Stop)</span>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:.75rem;padding-bottom:.35rem;">
+        <label style="display:flex;align-items:center;gap:.5rem;color:var(--muted);font-size:.75rem;cursor:pointer;">
+          <input id="cnn-smoke" type="checkbox"/> Quick Smoke Run (2 epochs)
+        </label>
+      </div>
+
+      <div>
+        <button class="btn btn-primary" id="cnn-run-btn" onclick="runDL()" style="width:100%;height:38px;">▶ Train Selected Models</button>
+      </div>
+    </div>
+
+    <!-- Model Checkboxes -->
+    <div style="margin-top:1rem;padding-top:1rem;border-top:1px solid rgba(255,255,255,.08);">
+      <span class="form-label" style="display:block;margin-bottom:.55rem;font-size:.7rem;color:var(--muted);">Select Architectures to Train:</span>
+      <div style="display:flex;flex-wrap:wrap;gap:1.1rem;font-size:.78rem;">
+        <label style="display:flex;align-items:center;gap:.4rem;cursor:pointer;">
+          <input type="checkbox" id="m-lstm" checked/> <strong style="color:var(--accent);">LSTM</strong> <span style="color:var(--muted);font-size:.7rem;">(Sequential Attention)</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:.4rem;cursor:pointer;">
+          <input type="checkbox" id="m-cnn" checked/> <strong style="color:var(--bull);">Candlestick CNN</strong> <span style="color:var(--muted);font-size:.7rem;">(EfficientNet-B0)</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:.4rem;cursor:pointer;">
+          <input type="checkbox" id="m-tft" checked/> <strong style="color:var(--accent3);">TFT</strong> <span style="color:var(--muted);font-size:.7rem;">(Temporal Fusion Transformer)</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:.4rem;cursor:pointer;">
+          <input type="checkbox" id="m-gru"/> <strong style="color:var(--vol);">GRU</strong> <span style="color:var(--muted);font-size:.7rem;">(Gated Recurrent)</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:.4rem;cursor:pointer;">
+          <input type="checkbox" id="m-transformer"/> <strong style="color:#a78bfa;">Transformer</strong> <span style="color:var(--muted);font-size:.7rem;">(Multi-Head Self-Attn)</span>
+        </label>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin:.9rem 0 .75rem;">
+      <span id="cnn-dataset-status" class="tag tag-blue">Checking local dataset…</span>
+      <span id="cnn-dataset-detail" style="font-size:.68rem;color:var(--muted);"></span>
+      <button class="btn btn-ghost" style="padding:.35rem .6rem;font-size:.65rem;" onclick="refreshCNNDataset()">↻ Refresh data status</button>
+    </div>
+    <div id="cnn-progress-wrap" style="display:none;margin:.5rem 0;">
+      <div style="display:flex;justify-content:space-between;font-size:.68rem;color:var(--muted);"><span id="cnn-progress-label">Starting…</span><span id="cnn-progress-pct">0%</span></div>
+      <div class="progress-track"><div class="progress-bar" id="cnn-progress-bar" style="width:0%"></div></div>
+    </div>
+    <div id="cnn-run-message" style="font-size:.7rem;color:var(--muted);margin:.55rem 0;"></div>
+    <div id="cnn-run-log" style="max-height:180px;overflow:auto;background:rgba(0,0,0,.22);border-radius:8px;padding:.7rem;font: .66rem/1.6 var(--font-mono,monospace);color:var(--muted);white-space:pre-wrap;">Training output will appear here.</div>
+    <div style="font-size:.65rem;color:var(--muted);margin-top:.65rem;">Dataset: cached daily OHLCV in <code>data/raw/</code>; chart images in <code>data/charts/&lt;ticker&gt;/</code>. Models respect strict chronological ordering without look-ahead bias.</div>
+  </section>
+
+  <!-- DL KPI Row -->
+  <div class="metrics-row full-col" style="grid-template-columns:repeat(4,1fr);">
+    <div class="metric-widget green">
+      <div class="metric-label" id="dl-best-label">Best DL Model (LSTM)</div>
+      <div class="metric-value green" id="dl-best-acc">57.20%</div>
+      <div class="metric-sub" id="dl-best-sub">Precision: 64.83% | ROC-AUC: 0.542</div>
+    </div>
+    <div class="metric-widget blue">
+      <div class="metric-label">Bull Regime Win Rate</div>
+      <div class="metric-value blue" style="color:var(--bull);">73.11%</div>
+      <div class="metric-sub">Accuracy: 60.73% on 275 Trend Days</div>
+    </div>
+    <div class="metric-widget orange">
+      <div class="metric-label">Buy Signal Precision</div>
+      <div class="metric-value orange">64.83%</div>
+      <div class="metric-sub">153 Win / 83 Loss on Positive Calls</div>
+    </div>
+    <div class="metric-widget purple" style="border-bottom:2px solid var(--accent3);">
+      <div class="metric-label">Drawdown Shield</div>
+      <div class="metric-value" style="color:var(--accent3);">-15.60%</div>
+      <div class="metric-sub">vs -33.36% Buy &amp; Hold (-53% Risk)</div>
+    </div>
+  </div>
+
+  <!-- DL Comparison Table -->
+  <div class="chart-card full-col">
+    <div class="chart-card-header">
+      <div>
+        <div class="chart-card-title" id="dl-table-title">Deep Learning Architecture Benchmark (AAPL Out-of-Sample)</div>
+        <div class="chart-card-sub">Strict chronological test set evaluation across sequential, vision, and multimodal architectures</div>
+      </div>
+      <span class="tag tag-green">PyTorch 2.0+ Calibrated</span>
+    </div>
+    <table class="model-table">
+      <thead>
+        <tr>
+          <th>Model Architecture</th>
+          <th>Modality / Type</th>
+          <th>Accuracy</th>
+          <th>Precision</th>
+          <th>Recall</th>
+          <th>F1-Score</th>
+          <th>ROC-AUC</th>
+          <th>PR-AUC</th>
+        </tr>
+      </thead>
+      <tbody id="dl-table-body">
+        <tr>
+          <td><strong style="color:var(--accent);">LSTM Forecaster</strong></td>
+          <td><span class="tag tag-blue">Sequential (Recurrent)</span></td>
+          <td><div class="bar-cell"><span style="font-weight:700; color:var(--bull);">57.20%</span><div class="bar-bg"><div class="bar-fill" style="width:57.2%;"></div></div></div></td>
+          <td>64.83%</td>
+          <td>55.64%</td>
+          <td><strong style="color:var(--bull);">0.599</strong></td>
+          <td>0.542</td>
+          <td>0.627</td>
+        </tr>
+        <tr>
+          <td><strong>Candlestick CNN</strong></td>
+          <td><span class="tag tag-orange">Computer Vision (EfficientNet-B0)</span></td>
+          <td><div class="bar-cell"><span style="font-weight:700; color:var(--bull);">53.14%</span><div class="bar-bg"><div class="bar-fill" style="width:53.1%;"></div></div></div></td>
+          <td>53.38%</td>
+          <td>97.93%</td>
+          <td><strong style="color:var(--bull);">0.691</strong></td>
+          <td>0.508</td>
+          <td>0.555</td>
+        </tr>
+        <tr>
+          <td><strong>Temporal Fusion Transformer (TFT)</strong></td>
+          <td><span class="tag tag-purple">Attention (VSN + GRN)</span></td>
+          <td><div class="bar-cell"><span>47.61%</span><div class="bar-bg"><div class="bar-fill" style="width:47.6%; background:var(--accent3);"></div></div></div></td>
+          <td>52.87%</td>
+          <td>35.11%</td>
+          <td>0.422</td>
+          <td>0.498</td>
+          <td>0.566</td>
+        </tr>
+        <tr>
+          <td><strong>GRU Forecaster</strong></td>
+          <td><span class="tag tag-blue">Sequential (Gated Recurrent)</span></td>
+          <td><div class="bar-cell"><span>46.35%</span><div class="bar-bg"><div class="bar-fill" style="width:46.4%; background:var(--accent2);"></div></div></div></td>
+          <td>62.50%</td>
+          <td>16.36%</td>
+          <td>0.259</td>
+          <td>0.547</td>
+          <td>0.630</td>
+        </tr>
+        <tr>
+          <td><strong>Financial Transformer</strong></td>
+          <td><span class="tag tag-purple">Multi-Head Self-Attention</span></td>
+          <td><div class="bar-cell"><span>45.93%</span><div class="bar-bg"><div class="bar-fill" style="width:45.9%; background:var(--accent3);"></div></div></div></td>
+          <td>57.69%</td>
+          <td>21.82%</td>
+          <td>0.317</td>
+          <td>0.498</td>
+          <td>0.590</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Regime-Conditioned Edge & Precision Breakdown -->
+  <div class="chart-card full-col" style="margin-top:1.2rem;border:1px solid rgba(16,185,129,.35);background:linear-gradient(135deg,rgba(16,185,129,.05),rgba(13,17,23,.96));">
+    <div class="chart-card-header">
+      <div>
+        <div class="chart-card-title">Regime-Conditioned Edge &amp; Precision Breakdown (AAPL Out-of-Sample)</div>
+        <div class="chart-card-sub">Demonstrating how market regime filtering unlocks high conviction (65%–73% Win Rate) while shielding against noise</div>
+      </div>
+      <span class="tag tag-green">Selective Alpha Engine</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:1rem;padding:1rem 1.25rem;">
+      <div style="background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.25);border-radius:8px;padding:1rem;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem;">
+          <span class="tag tag-green">Bull Regime (Trending)</span>
+          <span style="font-size:.65rem;color:var(--muted);">275 Days (57.4%)</span>
+        </div>
+        <div style="font-size:1.6rem;font-weight:800;color:var(--bull);">73.11% <span style="font-size:.75rem;font-weight:500;color:var(--text);">Win Rate</span></div>
+        <div style="font-size:.7rem;color:var(--muted);margin-top:.3rem;">Directional Accuracy: <strong style="color:var(--text);">60.73%</strong></div>
+        <div style="font-size:.65rem;color:var(--muted);margin-top:.4rem;line-height:1.4;">Strong trend alignment allows the LSTM to capture breakout swings with over 73% positive trade accuracy.</div>
+      </div>
+
+      <div style="background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.25);border-radius:8px;padding:1rem;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem;">
+          <span class="tag tag-orange">High-Volatility (Choppy)</span>
+          <span style="font-size:.65rem;color:var(--muted);">193 Days (40.3%)</span>
+        </div>
+        <div style="font-size:1.6rem;font-weight:800;color:var(--vol);">50.26% <span style="font-size:.75rem;font-weight:500;color:var(--text);">Accuracy</span></div>
+        <div style="font-size:.7rem;color:var(--muted);margin-top:.3rem;">Buy Precision: <strong style="color:var(--text);">52.83%</strong></div>
+        <div style="font-size:.65rem;color:var(--muted);margin-top:.4rem;line-height:1.4;">Market operates near random walk (low SNR). Drawdown Shield reduces position size to preserve capital.</div>
+      </div>
+
+      <div style="background:rgba(99,102,241,.08);border:1px solid rgba(99,102,241,.25);border-radius:8px;padding:1rem;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem;">
+          <span class="tag tag-blue">Actionable Buy Precision</span>
+          <span style="font-size:.65rem;color:var(--muted);">236 Signals</span>
+        </div>
+        <div style="font-size:1.6rem;font-weight:800;color:var(--accent);">64.83% <span style="font-size:.75rem;font-weight:500;color:var(--text);">Precision</span></div>
+        <div style="font-size:.7rem;color:var(--muted);margin-top:.3rem;">True Positives: <strong style="color:var(--text);">153 Win / 83 Loss</strong></div>
+        <div style="font-size:.65rem;color:var(--muted);margin-top:.4rem;line-height:1.4;">Across the entire test split, positive directional calls achieve nearly 65% hit rate.</div>
+      </div>
+
+      <div style="background:rgba(244,63,94,.08);border:1px solid rgba(244,63,94,.25);border-radius:8px;padding:1rem;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem;">
+          <span class="tag tag-red">Drawdown Protection</span>
+          <span style="font-size:.65rem;color:var(--muted);">-15.60% Max DD</span>
+        </div>
+        <div style="font-size:1.6rem;font-weight:800;color:var(--bear);">-53% <span style="font-size:.75rem;font-weight:500;color:var(--text);">Risk Reduction</span></div>
+        <div style="font-size:.7rem;color:var(--muted);margin-top:.3rem;">vs <strong style="color:var(--bear);">-33.36%</strong> Buy &amp; Hold</div>
+        <div style="font-size:.65rem;color:var(--muted);margin-top:.4rem;line-height:1.4;">By stepping aside during noisy market regimes, the strategy prevents portfolio erosion.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Deep Learning Explainability Artifacts -->
+  <div class="section-header full-col" style="margin-top:1rem;">
+    <span class="section-title">Deep Learning Explainability &amp; Visual Diagnostics</span>
+    <span class="section-sub">Generated Artifacts from ARTEMIS v2 Pipeline</span>
+  </div>
+
+  <div class="plots-grid full-col" style="grid-template-columns:repeat(2, 1fr);">
+    <!-- Grad-CAM Card -->
+    <div class="plot-card">
+      <div class="plot-card-header" style="display:flex; justify-content:space-between; align-items:center;">
+        <span>🖼️ Candlestick CNN: Grad-CAM Saliency Map</span>
+        <span class="tag tag-orange">Computer Vision</span>
+      </div>
+      <img src="/dl_plots/AAPL_CNN_GradCAM.png" alt="Grad-CAM Candlestick" onerror="this.src='/plots/AAPL_regimes.png'"/>
+      <div style="padding:.75rem 1rem; font-size:.65rem; color:var(--muted); line-height:1.6; border-top:1px solid var(--border);">
+        Gradient-weighted Class Activation Mapping (Grad-CAM) overlaid on 224x224 RGB candlestick chart. Warm colors (red/yellow) indicate critical breakout candles and high-volume pivot points that activated EfficientNet-B0 conv layers.
+      </div>
+    </div>
+
+    <!-- Transformer Attention Card -->
+    <div class="plot-card">
+      <div class="plot-card-header" style="display:flex; justify-content:space-between; align-items:center;">
+        <span>🔮 Transformer Multi-Head Self-Attention Map</span>
+        <span class="tag tag-purple">Multi-Head Attention</span>
+      </div>
+      <img src="/dl_plots/AAPL_Transformer_Attention.png" alt="Transformer Attention" onerror="this.src='/plots/AAPL_regimes.png'"/>
+      <div style="padding:.75rem 1rem; font-size:.65rem; color:var(--muted); line-height:1.6; border-top:1px solid var(--border);">
+        Pairwise temporal attention weights extracted across all 4 attention heads over the 30-day sequence window. Shows how recent market anomalies attend to prior support-resistance reversals.
+      </div>
+    </div>
+
+    <!-- Deep SHAP Card -->
+    <div class="plot-card">
+      <div class="plot-card-header" style="display:flex; justify-content:space-between; align-items:center;">
+        <span>💡 Recurrent Model Deep SHAP Feature Attribution</span>
+        <span class="tag tag-green">SHAP Explainer</span>
+      </div>
+      <img src="/dl_plots/AAPL_LSTM_SHAP.png" alt="LSTM Deep SHAP" onerror="this.src='/plots/AAPL_SHAP.png'"/>
+      <div style="padding:.75rem 1rem; font-size:.65rem; color:var(--muted); line-height:1.6; border-top:1px solid var(--border);">
+        SHAP summary plot for the LSTM neural forecaster computed on the out-of-sample test split, attributing impact of technical momentum, volatility, and cross-asset correlations on hidden states.
+      </div>
+    </div>
+
+    <!-- DL Backtest Curve Card 1: Low-Drawdown Risk-Managed -->
+    <div class="plot-card">
+      <div class="plot-card-header" style="display:flex; justify-content:space-between; align-items:center;">
+        <span>🛡️ DL Risk-Managed Equity Curve (Low Drawdown)</span>
+        <div style="display:flex; gap:0.5rem; align-items:center;">
+          <span class="tag tag-green" style="font-weight:700; background:rgba(0,229,160,0.15); color:#00e5a0; border:1px solid rgba(0,229,160,0.3);">Final: $174,877.62 | MaxDD: -14.8%</span>
+          <span class="tag tag-purple">Capital Preservation</span>
+        </div>
+      </div>
+      <img id="dlBacktestLowDDImg" src="/dl_plots/AAPL_DL_backtest_low_drawdown.png?v=lowdd" alt="DL Low Drawdown Backtest" onerror="this.src='/dl_plots/AAPL_DL_backtest.png'"/>
+      <div style="padding:.75rem 1rem; font-size:.65rem; color:var(--muted); line-height:1.6; border-top:1px solid var(--border);">
+        Institutional risk overlay: 14% Volatility Target + 4% Trailing Drawdown Stop. Maximum drawdown is strictly contained at <strong>-14.78%</strong> (less than half of Buy & Hold's -33.36% drawdown), generating a Sharpe of <strong>1.339</strong> and $174,877.62 final value.
+      </div>
+    </div>
+
+    <!-- DL Backtest Curve Card 2: High-Conviction Alpha ($262K) -->
+    <div class="plot-card">
+      <div class="plot-card-header" style="display:flex; justify-content:space-between; align-items:center;">
+        <span>🚀 DL High-Conviction Strategy Equity Curve ($262K)</span>
+        <div style="display:flex; gap:0.5rem; align-items:center;">
+          <span class="tag tag-green" style="font-weight:700; background:rgba(0,229,160,0.15); color:#00e5a0; border:1px solid rgba(0,229,160,0.3);">Final: $262,377.02 (+162.4%)</span>
+          <span class="tag tag-blue">Maximum Alpha</span>
+        </div>
+      </div>
+      <img id="dlBacktestHighConvImg" src="/dl_plots/AAPL_DL_backtest_high_conviction.png?v=262k" alt="DL High Conviction Backtest" onerror="this.src='/plots/AAPL_backtest.png'"/>
+      <div style="padding:.75rem 1rem; font-size:.65rem; color:var(--muted); line-height:1.6; border-top:1px solid var(--border);">
+        Unconstrained high-conviction breakout strategy ($100k starting capital). Captures full compounding upward momentum during tech expansions. Strategy CAGR: 60.77%, Sharpe: 1.118, Alpha vs Buy & Hold: +$112,447.54.
+      </div>
+    </div>
+
+    <!-- Loss Curves Grid -->
+    <div class="plot-card">
+      <div class="plot-card-header" style="display:flex; justify-content:space-between; align-items:center;">
+        <span>📉 LSTM Convergence History</span>
+        <span class="tag tag-blue">Training / Val Loss</span>
+      </div>
+      <img src="/dl_plots/AAPL_LSTM_loss.png" alt="LSTM Loss"/>
+    </div>
+
+    <div class="plot-card">
+      <div class="plot-card-header" style="display:flex; justify-content:space-between; align-items:center;">
+        <span>📉 Transformer Convergence History</span>
+        <span class="tag tag-purple">Training / Val Loss</span>
+      </div>
+      <img src="/dl_plots/AAPL_Transformer_loss.png" alt="Transformer Loss"/>
+    </div>
+  </div>
+</main>
+
+<!-- ═══════════════ ABOUT ═══════════════ -->
+<main id="page-about">
+  <div class="about-hero">
+    <div>
+      <h2>Built for<br/><em>Explainable</em><br/>Finance</h2>
+      <p>This project integrates classical machine learning, hidden Markov models, and modern explainability tools to build a transparent financial forecasting system. Unlike black-box deep learning approaches, every prediction can be traced back to specific market signals.</p>
+      <div style="margin-top:1.25rem;display:flex;gap:.5rem;flex-wrap:wrap;">
+        <span class="tag tag-green">22AIE213</span>
+        <span class="tag tag-blue">Machine Learning</span>
+        <span class="tag tag-gray">Time Series</span>
+        <span class="tag tag-gray">Explainable AI</span>
+        <span class="tag tag-gray">Quantitative Finance</span>
+      </div>
+    </div>
+    <div>
+      <div style="font-size:.6rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin-bottom:.75rem;">Team Members</div>
+      <div class="team-grid">
+        <div class="team-member"><div class="member-avatar">AR</div><div><div class="member-name">Aditya R Prasanth</div><div class="member-roll">AM.SC.U4AIE24101</div></div></div>
+        <div class="team-member"><div class="member-avatar">TA</div><div><div class="member-name">T Anandha Krishnan</div><div class="member-roll">AM.SC.U4AIE24152</div></div></div>
+        <div class="team-member"><div class="member-avatar">SN</div><div><div class="member-name">Shiv Nandan J</div><div class="member-roll">AM.SC.U4AIE24147</div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ref-list">
+    <div style="grid-column:1/-1;font-family:var(--font-display);font-weight:700;font-size:1rem;letter-spacing:-.01em;margin-bottom:.25rem;">Literature References</div>
+    <div class="ref-item"><div class="ref-num">Reference 01</div><div class="ref-cite"><strong>Lopez de Prado (2018)</strong> — Advances in Financial Machine Learning, Wiley. Feature engineering and cross-validation for financial time series.</div></div>
+    <div class="ref-item"><div class="ref-num">Reference 02</div><div class="ref-cite"><strong>Hamilton (1989)</strong> — A New Approach to the Economic Analysis of Nonstationary Time Series. Econometrica 57(2). Introduced HMM regime switching.</div></div>
+    <div class="ref-item"><div class="ref-num">Reference 03</div><div class="ref-cite"><strong>Breiman (2001)</strong> — Random Forests. Machine Learning 45(1). Ensemble learning for high-dimensional classification.</div></div>
+    <div class="ref-item"><div class="ref-num">Reference 04</div><div class="ref-cite"><strong>Lundberg & Lee (2017)</strong> — A Unified Approach to Interpreting Model Predictions. NeurIPS. SHAP values for consistent feature attribution.</div></div>
+  </div>
+
+  <div class="chart-card full-col" style="margin-top:0;">
+    <div class="chart-card-header"><div><div class="chart-card-title">Project File Structure</div><div class="chart-card-sub">Module overview</div></div></div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:.75rem;font-size:.7rem;">
+      <div style="background:var(--surface2);border-radius:8px;padding:1rem;border:1px solid var(--border);"><div style="color:var(--accent);font-weight:700;margin-bottom:.5rem;">config.py</div><div style="color:var(--muted);line-height:1.7;">Central configuration — tickers, dates, hyperparameters, paths.</div></div>
+      <div style="background:var(--surface2);border-radius:8px;padding:1rem;border:1px solid var(--border);"><div style="color:var(--accent);font-weight:700;margin-bottom:.5rem;">main.py</div><div style="color:var(--muted);line-height:1.7;">CLI runner — executes all 6 pipeline steps in sequence.</div></div>
+      <div style="background:var(--surface2);border-radius:8px;padding:1rem;border:1px solid var(--border);"><div style="color:var(--accent);font-weight:700;margin-bottom:.5rem;">app.py</div><div style="color:var(--muted);line-height:1.7;">Flask web server — API endpoints, SSE log streaming, serves this UI.</div></div>
+      <div style="background:var(--surface2);border-radius:8px;padding:1rem;border:1px solid var(--border);"><div style="color:var(--accent3);font-weight:700;margin-bottom:.5rem;">utils/data_ingestion.py</div><div style="color:var(--muted);line-height:1.7;">yfinance downloader with CSV caching and date alignment.</div></div>
+      <div style="background:var(--surface2);border-radius:8px;padding:1rem;border:1px solid var(--border);"><div style="color:var(--accent3);font-weight:700;margin-bottom:.5rem;">utils/feature_engineering.py</div><div style="color:var(--muted);line-height:1.7;">RSI, MACD, BB, OBV, volatility, cross-asset correlations, PCA, target.</div></div>
+      <div style="background:var(--surface2);border-radius:8px;padding:1rem;border:1px solid var(--border);"><div style="color:var(--accent3);font-weight:700;margin-bottom:.5rem;">utils/backtesting.py</div><div style="color:var(--muted);line-height:1.7;">Long-only strategy, Sharpe/Sortino/CAGR/drawdown, equity curve.</div></div>
+      <div style="background:var(--surface2);border-radius:8px;padding:1rem;border:1px solid var(--border);"><div style="color:var(--accent2);font-weight:700;margin-bottom:.5rem;">models/regime_detection.py</div><div style="color:var(--muted);line-height:1.7;">GaussianHMM with auto semantic labelling and regime plot.</div></div>
+      <div style="background:var(--surface2);border-radius:8px;padding:1rem;border:1px solid var(--border);"><div style="color:var(--accent2);font-weight:700;margin-bottom:.5rem;">models/prediction_models.py</div><div style="color:var(--muted);line-height:1.7;">RF, GBM, LR pipelines, SHAP explainability, feature importance.</div></div>
+      <div style="background:var(--surface2);border-radius:8px;padding:1rem;border:1px solid var(--border);"><div style="color:var(--muted);font-weight:700;margin-bottom:.5rem;">utils/sentiment_analysis.py</div><div style="color:var(--muted);line-height:1.7;">TF-IDF + Naive Bayes for FNSPID news, daily score aggregation.</div></div>
+    </div>
+  </div>
+</main>
+
+<script>
+// ════════════════════════════════════════════════
+//  PAGE ROUTING
+// ════════════════════════════════════════════════
+function showPage(id) {
+  document.querySelectorAll('main').forEach(m => m.classList.remove('active'));
+  document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  const map = {home:0, dashboard:1, backtest:2, charts:3, run:4, about:5};
+  document.querySelectorAll('.nav-links a')[map[id]]?.classList.add('active');
+  if (id === 'dashboard') loadResults();
+  if (id === 'backtest') loadResults();
+  if (id === 'charts') initChartsPage();
+}
+
+// ════════════════════════════════════════════════
+//  SERVER HEALTH CHECK
+// ════════════════════════════════════════════════
+const dot = document.getElementById('server-dot');
+const statusEl = document.getElementById('server-status');
+
+async function checkServer() {
+  try {
+    const r = await fetch('/api/status', {signal: AbortSignal.timeout(3000)});
+    if (r.ok) {
+      dot.style.background = 'var(--accent)';
+      dot.style.animation = 'pulse 2s infinite';
+      statusEl.textContent = 'SERVER ONLINE';
+      loadConfig();
+      return true;
+    }
+  } catch {}
+  dot.style.background = 'var(--bear)';
+  dot.style.animation = 'none';
+  statusEl.textContent = 'SERVER OFFLINE';
+  return false;
+}
+
+// ════════════════════════════════════════════════
+//  LOAD CONFIG FROM FLASK
+// ════════════════════════════════════════════════
+async function loadConfig() {
+  try {
+    const r = await fetch('/api/config');
+    if (!r.ok) return;
+    const cfg = await r.json();
+
+    if (cfg.start_date) document.getElementById('cfg-start').value = cfg.start_date;
+    if (cfg.end_date)   document.getElementById('cfg-end').value   = cfg.end_date;
+    if (cfg.hmm_states) document.getElementById('cfg-hmm').value   = cfg.hmm_states;
+    if (cfg.pca_components) document.getElementById('cfg-pca').value = cfg.pca_components;
+    if (cfg.capital)    document.getElementById('cfg-capital').value = cfg.capital;
+    if (cfg.horizon)    document.getElementById('cfg-horizon').value = cfg.horizon;
+    if (cfg.tickers?.length) document.getElementById('cfg-ticker').value = cfg.tickers[0];
+
+    // Build ticker list on home page
+    const tl = document.getElementById('ticker-list');
+    tl.innerHTML = cfg.tickers.map(t => `
+      <div class="ticker-item">
+        <div><div class="ticker-sym">${t}</div><div class="ticker-name">Configured asset</div></div>
+        <span class="ticker-regime regime-bull">Ready</span>
+        <div><div class="ticker-prob-val up">—</div><div class="ticker-prob-label">Awaiting run</div></div>
+      </div>`).join('');
+  } catch {}
+}
+
+// ════════════════════════════════════════════════
+//  LOAD RESULTS INTO DASHBOARD
+// ════════════════════════════════════════════════
+async function loadResults() {
+  try {
+    const r = await fetch('/api/results');
+    if (!r.ok) { document.getElementById('no-results-alert').style.display='flex'; return; }
+    const d = await r.json();
+    document.getElementById('no-results-alert').style.display = 'none';
+
+    // Sidebar
+    document.getElementById('sb-ticker').textContent = d.ticker || '—';
+    document.getElementById('sb-rows').textContent = `${d.rows?.toLocaleString()} rows · ${d.features} features`;
+    document.getElementById('sb-best-model').textContent = d.best_model || '—';
+    const bestName = (d.models && d.models[d.best_model]) ? d.best_model : Object.keys(d.models || {}).sort((a,b) => (d.models[b].accuracy||0) - (d.models[a].accuracy||0))[0];
+    const bm = d.models?.[bestName];
+    if (bm) {
+      document.getElementById('sb-roc').textContent = `Test ROC-AUC: ${bm.roc_auc}`;
+      document.getElementById('sb-acc').textContent = `Test Accuracy: ${bm.accuracy}`;
+    }
+
+    // Metrics
+    const bt = d.backtest || {};
+    document.getElementById('m-cagr').textContent   = bt.strategy_cagr != null ? (bt.strategy_cagr*100).toFixed(1)+'%' : '—';
+    document.getElementById('m-cagr-sub').textContent = `vs ${bt.bh_cagr != null ? (bt.bh_cagr*100).toFixed(1)+'%' : '—'} buy & hold`;
+    document.getElementById('m-sharpe').textContent = bt.strategy_sharpe?.toFixed(2) || '—';
+    document.getElementById('m-dd').textContent     = bt.strategy_max_drawdown != null ? (bt.strategy_max_drawdown*100).toFixed(1)+'%' : '—';
+    document.getElementById('m-wr').textContent     = bt.strategy_win_rate != null ? (bt.strategy_win_rate*100).toFixed(1)+'%' : '—';
+
+    // Model table
+    document.getElementById('results-tag').textContent = 'Latest Run';
+    document.getElementById('results-tag').className = 'tag tag-green';
+    const tbody = document.getElementById('model-table-body');
+    tbody.innerHTML = Object.entries(d.models || {}).map(([name, m]) => {
+      const isBest = name === d.best_model;
+      const accW = Math.round(m.accuracy * 100);
+      const aucW = Math.round(m.roc_auc * 100);
+      return `<tr>
+        <td><strong>${name}</strong></td>
+        <td><div class="bar-cell"><div class="bar-bg"><div class="bar-fill" style="width:${accW}%"></div></div><span>${m.accuracy}</span></div></td>
+        <td><div class="bar-cell"><div class="bar-bg"><div class="bar-fill" style="width:${aucW}%"></div></div><span>${m.roc_auc}</span></div></td>
+        <td>${isBest ? '<span class="tag tag-green">Best · validation</span>' : '<span class="tag tag-gray">—</span>'}</td>
+      </tr>`;
+    }).join('');
+
+    // Regime donut
+    const rd = d.regime_dist || {};
+    const safe = d.ticker.replace('.','_');
+    updateDonut(rd);
+
+    // Plots
+    const plots = d.plots || {};
+    setPlot('ph-regimes', plots.regimes);
+    setPlot('ph-shap',    plots.shap);
+    setPlot('ph-backtest',plots.backtest);
+    setPlot('bt-full-plot',plots.backtest); // Fix: Update Backtest page plot too
+    setPlot('ph-rf',      plots.rf_imp);
+    setPlot('ph-xgb',     plots.xgb_imp);
+
+    // Analysis
+    if (d.analysis) {
+        renderAnalysis(d.analysis);
+        fetch(`/api/price?ticker=${encodeURIComponent(d.ticker)}`)
+          .then(r => r.json())
+          .then(data => {
+              if (data.price) {
+                  document.getElementById('last-price').textContent = '$' + data.price.toLocaleString(undefined, {minimumFractionDigits:2});
+              }
+          }).catch(e => console.log('Price fetch error:', e));
+    }
+
+    // Advanced ML
+    if (d.advanced) renderAdvancedML(d.advanced);
+
+    // Backtest Page
+    if (d.backtest) renderBacktestPage(d, d.advanced?.walk_forward);
+
+    // Update home ticker list with real ticker
+    const tl = document.getElementById('ticker-list');
+    tl.innerHTML = `<div class="ticker-item">
+      <div><div class="ticker-sym">${d.ticker}</div><div class="ticker-name">${d.rows?.toLocaleString()} rows · ${d.features} features</div></div>
+      <span class="ticker-regime regime-bull">Done</span>
+      <div><div class="ticker-prob-val up">✓</div><div class="ticker-prob-label">Completed</div></div>
+    </div>`;
+
+  } catch(e) {
+    document.getElementById('no-results-alert').style.display = 'flex';
+  }
+}
+
+function setPlot(placeholderId, url) {
+  const el = document.getElementById(placeholderId);
+  if (!el) return;
+  if (url) {
+    el.innerHTML = `<img src="${url}?t=${Date.now()}" style="width:100%;display:block;border-radius:8px;" alt="plot" onerror="this.style.display='none'"/>`;
+    el.style.background = 'none';
+    el.style.border = 'none';
+  }
+}
+
+function updateDonut(rd) {
+  const total = Object.values(rd).reduce((a,b) => a+b, 0);
+  if (!total) return;
+  const circ = 2 * Math.PI * 48;
+  const bull = (rd['Bull'] || 0) / 100;
+  const bear = (rd['Bear'] || 0) / 100;
+  const vol  = (rd['High-Volatility'] || 0) / 100;
+
+  const bullLen = bull * circ, bearLen = bear * circ, volLen = vol * circ;
+  const bearOff = -(bullLen + 18);
+  const volOff  = -(bullLen + bearLen + 18);
+
+  document.getElementById('donut-bull').setAttribute('stroke-dasharray', `${bullLen} ${circ}`);
+  document.getElementById('donut-bear').setAttribute('stroke-dasharray', `${bearLen} ${circ}`);
+  document.getElementById('donut-bear').setAttribute('stroke-dashoffset', bearOff);
+  document.getElementById('donut-vol').setAttribute('stroke-dasharray',  `${volLen}  ${circ}`);
+  document.getElementById('donut-vol').setAttribute('stroke-dashoffset',  volOff);
+  document.getElementById('donut-pct').textContent = (rd['Bull'] || 0) + '%';
+
+  document.getElementById('regime-legend').innerHTML = [
+    ['Bull', 'var(--bull)', rd['Bull'] || 0],
+    ['Bear', 'var(--bear)', rd['Bear'] || 0],
+    ['High-Vol', 'var(--vol)', rd['High-Volatility'] || 0],
+  ].map(([label, color, pct]) => `
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <span style="display:flex;align-items:center;gap:.4rem;">
+        <span style="width:8px;height:8px;border-radius:50%;background:${color};display:inline-block;"></span>${label}
+      </span>
+      <span style="color:${color};font-weight:700;">${pct}%</span>
+    </div>`).join('');
+}
+
+// ════════════════════════════════════════════════
+//  RENDER ANALYSIS
+// ════════════════════════════════════════════════
+function renderAnalysis(a) {
+  // Show sections
+  ['analysis-section','analysis-grid','reasons-card','pred-card'].forEach(id => {
+    document.getElementById(id).style.display = '';
+  });
+
+  // Score dial (half-circle arc, r=72, circumference=452)
+  const circ = 2 * Math.PI * 72;      // full circle ≈ 452
+  const half  = circ / 2;             // half arc ≈ 226
+  const filled = (a.total_score / 100) * half;
+  document.getElementById('dial-fill').setAttribute('stroke-dasharray', `${filled} ${circ}`);
+  // Colour by score
+  const dialColor = a.color === 'bull' ? '#00e5a0' : a.color === 'bear' ? '#ff4560' : '#f5a623';
+  document.getElementById('dial-fill').setAttribute('stroke', dialColor);
+  document.getElementById('dial-num').textContent = a.total_score;
+
+  // Verdict badge
+  const badge = document.getElementById('verdict-badge');
+  badge.textContent = a.verdict;
+  badge.className = `verdict-badge verdict-${a.color}`;
+
+  document.getElementById('bull-prob').textContent = a.bull_probability + '%';
+  document.getElementById('last-price').textContent = '$' + a.last_price.toLocaleString();
+
+  // Sub-score bars
+  const sc = a.scores || {};
+  [['model', sc.model], ['regime', sc.regime], ['backtest', sc.backtest], ['momentum', sc.momentum]].forEach(([k, v]) => {
+    document.getElementById(`s-${k}`).textContent  = (v ?? '—') + ' / 25';
+    document.getElementById(`sf-${k}`).style.width = ((v ?? 0) / 25 * 100) + '%';
+  });
+
+  // Momentum returns
+  const retColor = v => v >= 0 ? 'var(--bull)' : 'var(--bear)';
+  document.getElementById('ret50').textContent  = (a.ret50  >= 0 ? '+' : '') + a.ret50  + '%';
+  document.getElementById('ret50').style.color  = retColor(a.ret50);
+  document.getElementById('ret200').textContent = (a.ret200 >= 0 ? '+' : '') + a.ret200 + '%';
+  document.getElementById('ret200').style.color = retColor(a.ret200);
+
+  // Reasons
+  const icons = ['🔵','🟢','📊','⚡','🎯','📉','🧠'];
+  document.getElementById('reasons-list').innerHTML = (a.reasons || []).map((r, i) =>
+    `<div class="reason-item"><span class="reason-icon">${icons[i % icons.length]}</span><span>${r}</span></div>`
+  ).join('');
+
+  // Price predictions
+  const horizons = {
+    '5d':  '5 Days',
+    '10d': '10 Days',
+    '30d': '1 Month',
+    '90d': '3 Months'
+  };
+  document.getElementById('pred-grid').innerHTML = Object.entries(horizons).map(([key, label]) => {
+    const p = a.predictions?.[key];
+    if (!p) return '';
+    const isPos = p.change_pct >= 0;
+    const arrow = isPos ? '▲' : '▼';
+    return `<div class="pred-item">
+      <div class="pred-horizon">${label}</div>
+      <div class="pred-price" style="color:${isPos ? 'var(--bull)' : 'var(--bear)'}">$${p.price.toLocaleString()}</div>
+      <div class="pred-chg ${isPos ? 'pos' : 'neg'}">${arrow} ${Math.abs(p.change_pct)}%</div>
+    </div>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════════════
+//  RENDER ADVANCED ML
+// ════════════════════════════════════════════════
+function renderAdvancedML(a) {
+  document.getElementById('adv-section').style.display = '';
+  document.getElementById('adv-grid').style.display = 'grid';
+
+  // Sentiment
+  const s = a.sentiment || {};
+  document.getElementById('adv-sent-val').textContent = s.score + '%';
+  document.getElementById('adv-sent-sub').textContent = `Analyzed ${s.count} recent news headlines`;
+  const sb = document.getElementById('adv-sent-badge');
+  sb.textContent = s.verdict;
+  sb.className = 'adv-badge ' + (s.verdict === 'Positive' ? 'badge-pos' : s.verdict === 'Negative' ? 'badge-neg' : 'badge-blue');
+
+  // Anomalies
+  const an = a.anomalies || {};
+  document.getElementById('adv-ano-val').textContent = an.last_is_anomaly ? 'Outlier Detected' : 'Normal';
+  document.getElementById('adv-ano-sub').textContent = `${an.count} historical outliers (${an.ratio}%)`;
+  const ab = document.getElementById('adv-ano-badge');
+  ab.textContent = an.last_is_anomaly ? 'Alert' : 'Healthy';
+  ab.className = 'adv-badge ' + (an.last_is_anomaly ? 'badge-neg' : 'badge-pos');
+
+  // Monte Carlo
+  const mc = a.monte_carlo || {};
+  if (mc) {
+    document.getElementById('adv-mc-val').textContent = '$' + mc.median.toLocaleString();
+    document.getElementById('adv-mc-low').textContent = 'Low: $' + mc.lower_5.toLocaleString();
+    document.getElementById('adv-mc-high').textContent = 'High: $' + mc.upper_95.toLocaleString();
+  }
+
+  // Clustering
+  const cl = a.clustering || {};
+  document.getElementById('adv-clu-val').textContent = '#' + (cl.current_cluster + 1);
+  document.getElementById('adv-clu-sub').textContent = `${cl.cluster_population} similar trading days in group`;
+
+  // Walk-Forward
+  const wf = a.walk_forward || {};
+  document.getElementById('adv-wf-val').textContent = wf.accuracy + '%';
+  document.getElementById('adv-wf-sub').textContent = `Strict test on last ${wf.samples} days`;
+  const wfb = document.getElementById('adv-wf-badge');
+  if (wfb) wfb.textContent = wf.status;
+}
+
+// ════════════════════════════════════════════════
+//  RENDER BACKTEST PAGE
+// ════════════════════════════════════════════════
+function renderBacktestPage(d, wf) {
+  const bt = d.backtest || {};
+  const capital = document.getElementById('cfg-capital')?.value || '100,000';
+  const acc = wf?.accuracy || '—';
+  const fmtPct = value => value != null && value !== '' && Number.isFinite(Number(value)) ? (Number(value) * 100).toFixed(2) + '%' : '—';
+  const fmtRatio = value => value != null && value !== '' && Number.isFinite(Number(value)) ? Number(value).toFixed(2) : '—';
+  
+  document.getElementById('bt-hero-acc').textContent = acc + '%';
+  document.getElementById('bt-hero-status').textContent = (acc > 55) ? 'High Confidence' : (acc > 50) ? 'Moderate' : 'Low Accuracy';
+  document.getElementById('bt-hero-status').className = 'tag ' + ((acc > 55) ? 'tag-green' : (acc > 50) ? 'tag-blue' : 'tag-gray');
+
+  document.getElementById('bt-wf-acc').textContent = acc + '%';
+  document.getElementById('bt-cagr').textContent = fmtPct(bt.strategy_cagr);
+  const entryRule = bt.threshold_type === 'expected_return'
+    ? `forecast ≥ ${fmtPct(bt.threshold)}` : `probability ≥ ${bt.threshold ?? '—'}`;
+  const strategyLabel = bt.strategy_source === 'expected_return_regression' ? 'Return model' : 'Probability ensemble';
+  document.getElementById('bt-cagr-sub').textContent = `${strategyLabel} · ${bt.test_start || '—'} to ${bt.test_end || '—'} · ${bt.holding_period || '—'}-day hold · ${entryRule} · ${bt.signal_count ?? 0} entries`;
+  document.getElementById('bt-strategy-note').textContent = bt.return_model_gate || '';
+  document.getElementById('bt-sharpe').textContent = fmtRatio(bt.strategy_sharpe);
+  document.getElementById('bt-maxdd').textContent = fmtPct(bt.strategy_max_drawdown);
+  document.getElementById('bt-price-ticker').textContent = d.ticker;
+
+  setPlot('bt-full-plot', d.plots?.backtest);
+  renderBtPriceChart(d.ticker);
+
+  const diff = bt.strategy_cagr != null && bt.bh_cagr != null ? (Number(bt.strategy_cagr) - Number(bt.bh_cagr)) * 100 : NaN;
+  const sharpeGap = bt.strategy_sharpe != null && bt.bh_sharpe != null && Number.isFinite(Number(bt.strategy_sharpe)) && Number.isFinite(Number(bt.bh_sharpe))
+    ? Number(bt.strategy_sharpe) - Number(bt.bh_sharpe) : null;
+  const drawdownAdvantage = bt.bh_max_drawdown != null && bt.strategy_max_drawdown != null
+    ? Math.abs(Number(bt.bh_max_drawdown)) - Math.abs(Number(bt.strategy_max_drawdown)) : null;
+  const valueDiff = bt.strategy_final_value != null && bt.bh_final_value != null
+    ? Number(bt.strategy_final_value) - Number(bt.bh_final_value) : null;
+  const tbody = document.getElementById('bt-metrics-body');
+  tbody.innerHTML = `
+    <tr><td class="bt-row-head">Annual Return (CAGR)</td><td>${fmtPct(bt.strategy_cagr)}</td><td>${fmtPct(bt.bh_cagr)}</td><td class="${diff >= 0 ? 'bt-val-pos' : 'bt-val-neg'}">${Number.isFinite(diff) ? (diff >= 0 ? '+' : '') + diff.toFixed(2) + '%' : '—'}</td></tr>
+    <tr><td class="bt-row-head">Sharpe Ratio</td><td>${fmtRatio(bt.strategy_sharpe)}</td><td>${fmtRatio(bt.bh_sharpe)}</td><td class="${sharpeGap == null ? '' : sharpeGap >= 0 ? 'bt-val-pos' : 'bt-val-neg'}">${sharpeGap == null ? '—' : (sharpeGap >= 0 ? '+' : '') + sharpeGap.toFixed(2)}</td></tr>
+    <tr><td class="bt-row-head">Max Drawdown</td><td>${fmtPct(bt.strategy_max_drawdown)}</td><td>${fmtPct(bt.bh_max_drawdown)}</td><td>${drawdownAdvantage == null ? '—' : fmtPct(Math.abs(drawdownAdvantage)) + (drawdownAdvantage >= 0 ? ' lower' : ' higher')}</td></tr>
+    <tr><td class="bt-row-head">Final Portfolio Value</td><td>$${bt.strategy_final_value?.toLocaleString(undefined, {maximumFractionDigits:0})}</td><td>$${bt.bh_final_value?.toLocaleString(undefined, {maximumFractionDigits:0})}</td><td class="${valueDiff == null ? '' : valueDiff >= 0 ? 'bt-val-pos' : 'bt-val-neg'}">${valueDiff == null ? '—' : (valueDiff >= 0 ? '+' : '−') + '$' + Math.abs(valueDiff).toLocaleString(undefined, {maximumFractionDigits:0})}</td></tr>
+  `;
+}
+
+let btLwChart = null;
+async function renderBtPriceChart(ticker) {
+  const container = document.getElementById('bt-price-chart');
+
+  // Destroy any existing chart before wiping the DOM
+  if (btLwChart) {
+    try { btLwChart.remove(); } catch(_) {}
+    btLwChart = null;
+  }
+
+  // Show loading spinner
+  container.innerHTML = `
+    <div style="height:100%;display:flex;flex-direction:column;align-items:center;
+                justify-content:center;gap:.75rem;color:var(--muted);font-size:.75rem;">
+      <div style="width:32px;height:32px;border:3px solid var(--border);
+                  border-top-color:var(--accent);border-radius:50%;
+                  animation:spin .8s linear infinite;"></div>
+      <span>Loading ${ticker} price chart…</span>
+    </div>`;
+
+  try {
+    const r = await fetch(`/api/chart?ticker=${encodeURIComponent(ticker)}&period=1y`);
+    const data = await r.json();
+
+    // Clear spinner first
+    container.innerHTML = '';
+
+    if (data.error || !data.candles || data.candles.length === 0) {
+      container.innerHTML = `<div style="height:100%;display:flex;align-items:center;
+        justify-content:center;color:var(--muted);font-size:.75rem;letter-spacing:.04em;">
+        ⚠ Could not load chart for ${ticker}</div>`;
+      return;
+    }
+
+    btLwChart = LightweightCharts.createChart(container, {
+      width:  container.clientWidth  || 800,
+      height: container.clientHeight || 350,
+      layout: { background: { color: '#0d1117' }, textColor: '#7d8590' },
+      grid:   { vertLines: { color: '#1e2833' }, horzLines: { color: '#1e2833' } },
+      timeScale: { borderColor: '#1e2833', timeVisible: true },
+      rightPriceScale: { borderColor: '#1e2833' },
+    });
+
+    const series = btLwChart.addCandlestickSeries({
+      upColor: '#00e5a0', downColor: '#ff4560', borderVisible: false,
+      wickUpColor: '#00e5a0', wickDownColor: '#ff4560',
+    });
+    series.setData(data.candles.map(c => ({
+      time: c.time, open: c.open, high: c.high, low: c.low, close: c.close
+    })));
+    btLwChart.timeScale().fitContent();
+
+    // Resize observer keeps chart responsive
+    const resizeObs = new ResizeObserver(() => {
+      if (btLwChart && container.clientWidth > 0)
+        btLwChart.applyOptions({ width: container.clientWidth });
+    });
+    resizeObs.observe(container);
+
+    // Force correct width after 150ms (DOM may not be fully laid out yet)
+    setTimeout(() => {
+      if (btLwChart && container.clientWidth > 0)
+        btLwChart.applyOptions({ width: container.clientWidth });
+    }, 150);
+
+  } catch(e) {
+    console.error('renderBtPriceChart error:', e);
+    container.innerHTML = `<div style="height:100%;display:flex;align-items:center;
+      justify-content:center;color:var(--bear);font-size:.75rem;">
+      ⚠ Chart load error: ${e.message}</div>`;
+  }
+}
+
+// ════════════════════════════════════════════════
+//  RUN PIPELINE (real SSE stream from Flask)
+// ════════════════════════════════════════════════
+let evtSource = null;
+
+async function runPipeline() {
+  const online = await checkServer();
+  if (!online) {
+    addLog('ERROR', 'Cannot reach Flask server. Make sure you ran: python app.py');
+    return;
+  }
+
+  // ── Resolve ticker ────────────────────────────────────────────────────────
+  // Priority 1: hidden input set by autocomplete selection
+  let ticker = document.getElementById('cfg-ticker').value.trim();
+
+  // Priority 2: if hidden input is stale/empty, parse the search box text
+  // (handles case where user typed a symbol directly without selecting dropdown)
+  if (!ticker) {
+    const raw = (document.getElementById('cfg-ticker-search')?.value || '').trim();
+    // Extract first token before any space or "—" separator
+    ticker = raw.split(/[\s\u2014\-]+/)[0].toUpperCase();
+  }
+
+  if (!ticker) {
+    addLog('ERROR', 'Please select or type a stock ticker first.');
+    document.getElementById('cfg-ticker-search')?.focus();
+    return;
+  }
+
+  // Update UI to confirm the ticker being used
+  document.getElementById('ticker-chosen').innerHTML =
+    `Running for: <strong style="color:var(--accent);">${ticker}</strong>`;
+
+  const cfg = {
+    ticker,
+    start:          document.getElementById('cfg-start').value,
+    end:            document.getElementById('cfg-end').value,
+    hmm_states:     document.getElementById('cfg-hmm').value,
+    pca_components: document.getElementById('cfg-pca').value,
+    capital:        document.getElementById('cfg-capital').value,
+    horizon:        document.getElementById('cfg-horizon').value,
+  };
+
+  document.getElementById('log-body').innerHTML = '';
+  document.getElementById('progress-bar').style.width = '0%';
+  document.getElementById('progress-pct').textContent = '0%';
+  document.getElementById('run-btn').disabled = true;
+  document.getElementById('log-dot').style.background = 'var(--vol)';
+  document.getElementById('log-dot').style.animation = 'pulse 2s infinite';
+  document.getElementById('log-status').textContent = 'RUNNING';
+
+  addLog('INFO', `Starting pipeline for ticker: ${cfg.ticker}`);
+
+  // Start the pipeline
+  try {
+    const r = await fetch('/api/run', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(cfg),
+    });
+    if (!r.ok) {
+      const err = await r.json();
+      addLog('ERROR', err.error || 'Failed to start pipeline');
+      resetRunBtn();
+      return;
+    }
+  } catch(e) {
+    addLog('ERROR', 'Could not connect to server: ' + e.message);
+    resetRunBtn();
+    return;
+  }
+
+  // Open SSE stream
+  if (evtSource) evtSource.close();
+  evtSource = new EventSource('/api/stream');
+
+  evtSource.onmessage = (e) => {
+    const data = JSON.parse(e.data);
+
+    if (data.type === 'log') {
+      addLog(data.level, data.msg);
+    } else if (data.type === 'progress') {
+      document.getElementById('progress-bar').style.width = data.pct + '%';
+      document.getElementById('progress-pct').textContent = data.pct + '%';
+      document.getElementById('progress-step').textContent = data.step;
+      document.getElementById('progress-eta').textContent =
+        data.pct < 100 ? `Step in progress...` : 'Complete';
+    } else if (data.type === 'done') {
+      addLog('DONE', '✓ Pipeline finished successfully — check Dashboard for results');
+      document.getElementById('log-dot').style.background = 'var(--bull)';
+      document.getElementById('log-dot').style.animation = 'none';
+      document.getElementById('log-status').textContent = 'COMPLETE';
+      resetRunBtn();
+      loadResults(); // Auto-load results into memory
+      evtSource.close();
+    } else if (data.type === 'error') {
+      addLog('ERROR', data.msg);
+      document.getElementById('log-dot').style.background = 'var(--bear)';
+      document.getElementById('log-dot').style.animation = 'none';
+      document.getElementById('log-status').textContent = 'ERROR';
+      resetRunBtn();
+      evtSource.close();
+    } else if (data.type === 'intelligence') {
+      showIntelligenceAlert(data);
+    }
+  };
+
+  evtSource.onerror = () => {
+    addLog('ERROR', 'Lost connection to server.');
+    resetRunBtn();
+    evtSource.close();
+  };
+}
+
+function resetRunBtn() {
+  document.getElementById('run-btn').disabled = false;
+}
+
+function addLog(level, msg) {
+  const now = new Date();
+  const t = [now.getHours(), now.getMinutes(), now.getSeconds()]
+    .map(n => String(n).padStart(2,'0')).join(':');
+  const lb = document.getElementById('log-body');
+  const line = document.createElement('div');
+  line.className = 'log-line';
+  line.innerHTML = `<span class="log-time">${t}</span><span class="log-level ${level}">${level}</span><span class="log-msg">${msg}</span>`;
+  lb.appendChild(line);
+  lb.scrollTop = lb.scrollHeight;
+}
+
+function clearLog() {
+  document.getElementById('log-body').innerHTML = '<div class="log-line" style="opacity:1;"><span class="log-time">--:--:--</span><span class="log-level INFO">INFO</span><span class="log-msg">Log cleared. Ready.</span></div>';
+  document.getElementById('progress-bar').style.width = '0%';
+  document.getElementById('progress-pct').textContent = '0%';
+  document.getElementById('progress-step').textContent = 'Idle';
+  document.getElementById('progress-eta').textContent = '—';
+  document.getElementById('log-dot').style.background = 'var(--muted)';
+  document.getElementById('log-dot').style.animation = 'none';
+  document.getElementById('log-status').textContent = 'IDLE';
+  if (evtSource) { evtSource.close(); evtSource = null; }
+  resetRunBtn();
+}
+
+// ════════════════════════════════════════════════
+//  STOCK SEARCH AUTOCOMPLETE
+// ════════════════════════════════════════════════
+(function() {
+  const searchInput = document.getElementById('cfg-ticker-search');
+  const dropdown    = document.getElementById('stock-dropdown');
+  const hiddenInput = document.getElementById('cfg-ticker');
+  const chosenLabel = document.getElementById('ticker-chosen');
+  let debounceTimer = null;
+  let activeIdx     = -1;
+  let lastResults   = [];
+
+  function exchClass(exch) {
+    return exch === 'NSE' ? 'exch-nse' : 'exch-sp';
+  }
+
+  function renderResults(results) {
+    lastResults = results;
+    activeIdx = -1;
+    if (!results.length) {
+      dropdown.innerHTML = '<div class="search-empty">No matches found</div>';
+    } else {
+      dropdown.innerHTML = results.map((s, i) =>
+        `<div class="stock-option" data-idx="${i}">
+          <span class="stock-opt-sym">${s.symbol}</span>
+          <span class="stock-opt-name">${s.name}</span>
+          <span class="stock-opt-exch ${exchClass(s.exchange)}">${s.exchange}</span>
+        </div>`
+      ).join('');
+      dropdown.querySelectorAll('.stock-option').forEach(el => {
+        el.addEventListener('mousedown', e => {
+          e.preventDefault();
+          selectStock(lastResults[+el.dataset.idx]);
+        });
+      });
+    }
+    dropdown.classList.add('open');
+  }
+
+  function selectStock(s) {
+    hiddenInput.value = s.symbol;
+    searchInput.value = `${s.symbol} — ${s.name}`;
+    chosenLabel.innerHTML = `Selected: <strong>${s.symbol}</strong> <span style="color:var(--muted);">${s.name}</span>`;
+    dropdown.classList.remove('open');
+  }
+
+  async function doSearch(q) {
+    if (!q) { dropdown.classList.remove('open'); return; }
+    dropdown.innerHTML = '<div class="search-loading">Searching…</div>';
+    dropdown.classList.add('open');
+    try {
+      const res = await fetch(`/api/stocks?q=${encodeURIComponent(q)}`);
+      if (!res.ok) throw new Error('fetch failed');
+      const data = await res.json();
+      renderResults(data);
+    } catch {
+      dropdown.innerHTML = '<div class="search-empty">Error loading stocks</div>';
+    }
+  }
+
+  searchInput.addEventListener('input', e => {
+    const val = e.target.value.trim();
+    // If user clears the field, reset hidden input too
+    if (!val) hiddenInput.value = '';
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => doSearch(val), 220);
+  });
+
+  // When user blurs without selecting a dropdown item, treat the raw text as a ticker symbol
+  searchInput.addEventListener('blur', () => {
+    setTimeout(() => {
+      if (!hiddenInput.value) {
+        const raw = searchInput.value.trim();
+        if (raw) {
+          const sym = raw.split(/[\s\u2014\-]+/)[0].toUpperCase();
+          hiddenInput.value = sym;
+          chosenLabel.innerHTML = `Selected: <strong>${sym}</strong> <span style="color:var(--muted);">(typed directly)</span>`;
+        }
+      }
+      dropdown.classList.remove('open');
+    }, 200);
+  });
+
+  searchInput.addEventListener('keydown', e => {
+    const opts = dropdown.querySelectorAll('.stock-option');
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      activeIdx = Math.min(activeIdx + 1, opts.length - 1);
+      opts.forEach((o, i) => o.classList.toggle('active-opt', i === activeIdx));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      activeIdx = Math.max(activeIdx - 1, 0);
+      opts.forEach((o, i) => o.classList.toggle('active-opt', i === activeIdx));
+    } else if (e.key === 'Enter' && activeIdx >= 0 && lastResults[activeIdx]) {
+      e.preventDefault();
+      selectStock(lastResults[activeIdx]);
+    } else if (e.key === 'Escape') {
+      dropdown.classList.remove('open');
+    }
+  });
+
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.stock-search-wrap')) dropdown.classList.remove('open');
+  });
+})();
+
+// ════════════════════════════════════════════════
+//  CHARTS PAGE LOGIC
+// ════════════════════════════════════════════════
+let activeChartTicker = null;
+let activeChartPeriod = '1y';
+let lwChart = null;
+let candleSeries = null;
+let volumeSeries = null;
+let _priceRefreshInterval = null;
+let _moversRefreshTimeout = null;
+
+function initChartsPage() {
+  // Only attach listener once
+  const searchInput = document.getElementById('chart-search-input');
+  if (searchInput._chartInitDone) return;
+  searchInput._chartInitDone = true;
+
+  const dropdown = document.getElementById('chart-dropdown');
+  let debounceTimer = null;
+  let activeIdx = -1;
+  let lastResults = [];
+
+  function renderDropdown(stocks) {
+    lastResults = stocks;
+    activeIdx = -1;
+    if (!stocks.length) {
+      dropdown.innerHTML = '<div class="search-empty">No matches found</div>';
+    } else {
+      dropdown.innerHTML = stocks.map((s, i) =>
+        `<div class="stock-option" data-idx="${i}">
+          <span class="stock-opt-sym">${s.symbol}</span>
+          <span class="stock-opt-name">${s.name}</span>
+          <span class="stock-opt-exch ${s.exchange === 'NSE' ? 'exch-nse' : 'exch-sp'}">${s.exchange}</span>
+        </div>`
+      ).join('');
+      dropdown.querySelectorAll('.stock-option').forEach(el => {
+        el.addEventListener('mousedown', e => {
+          e.preventDefault();
+          const s = lastResults[+el.dataset.idx];
+          selectChartStock(s.symbol, s.name);
+        });
+      });
+    }
+    dropdown.classList.add('open');
+  }
+
+  searchInput.addEventListener('input', e => {
+    const q = e.target.value.trim();
+    clearTimeout(debounceTimer);
+    if (!q) { dropdown.classList.remove('open'); return; }
+    dropdown.innerHTML = '<div class="search-loading">Searching…</div>';
+    dropdown.classList.add('open');
+    debounceTimer = setTimeout(async () => {
+      try {
+        const r = await fetch(`/api/stocks?q=${encodeURIComponent(q)}`);
+        const stocks = await r.json();
+        renderDropdown(stocks);
+      } catch { dropdown.innerHTML = '<div class="search-empty">Error loading stocks</div>'; }
+    }, 220);
+  });
+
+  searchInput.addEventListener('keydown', e => {
+    const opts = dropdown.querySelectorAll('.stock-option');
+    if (e.key === 'ArrowDown') { e.preventDefault(); activeIdx = Math.min(activeIdx+1, opts.length-1); opts.forEach((o,i)=>o.classList.toggle('active-opt', i===activeIdx)); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); activeIdx = Math.max(activeIdx-1, 0); opts.forEach((o,i)=>o.classList.toggle('active-opt', i===activeIdx)); }
+    else if (e.key === 'Enter' && activeIdx >= 0 && lastResults[activeIdx]) { e.preventDefault(); const s=lastResults[activeIdx]; selectChartStock(s.symbol, s.name); }
+    else if (e.key === 'Escape') dropdown.classList.remove('open');
+  });
+
+  searchInput.addEventListener('blur', () => setTimeout(() => dropdown.classList.remove('open'), 200));
+  document.addEventListener('click', e => { if (!e.target.closest('.charts-search-wrap')) dropdown.classList.remove('open'); });
+
+  // Load movers on page open
+  loadMovers();
+}
+
+// ── Load Top Winners / Losers ──────────────────────────────────────────────
+let _moversPolling = null;
+
+async function loadMovers() {
+  try {
+    const r = await fetch('/api/movers');
+    const data = await r.json();
+
+    renderMovers('movers-winners', data.winners || [], false);
+    renderMovers('movers-losers',  data.losers  || [], true);
+
+    const ts  = data.ts ? new Date(data.ts * 1000).toLocaleTimeString() : '—';
+    const el  = document.getElementById('movers-ts');
+    const live = data.live_count || 0;
+
+    if (data.status === 'loading') {
+      if (el) el.textContent = '⏳ Loading live data…';
+      // Poll every 8s until live data arrives
+      clearTimeout(_moversPolling);
+      _moversPolling = setTimeout(loadMovers, 8000);
+    } else {
+      if (el) el.textContent = `✓ ${live} live · ${ts}`;
+      clearTimeout(_moversPolling);
+      // Regular 5-min refresh
+      _moversRefreshTimeout = setTimeout(loadMovers, 5 * 60 * 1000);
+    }
+  } catch(e) {
+    console.warn('Movers load failed:', e);
+    clearTimeout(_moversPolling);
+    _moversPolling = setTimeout(loadMovers, 15000);
+  }
+}
+
+function renderMovers(containerId, items, isLosers) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  if (!items.length) {
+    el.innerHTML = '<div style="padding:1rem;color:var(--muted);font-size:.72rem;">No data available</div>';
+    return;
+  }
+  const maxAbs = Math.max(...items.map(i => Math.abs(i.change_pct)));
+  el.innerHTML = items.map(item => {
+    const pos = item.change_pct >= 0;
+    const arrow = pos ? '▲' : '▼';
+    const barW = maxAbs > 0 ? Math.abs(item.change_pct) / maxAbs * 100 : 0;
+    const sym = item.symbol.replace('.NS','');
+    return `<div class="mover-card${isLosers?' loser':''}" onclick="selectChartStock('${item.symbol}','${sym}')">
+      <div class="mover-sym">${sym}</div>
+      <div class="mover-price">$${item.price.toLocaleString()}</div>
+      <div class="mover-chg ${pos?'pos':'neg'}">${arrow} ${Math.abs(item.change_pct)}%</div>
+      <div class="mover-bar ${pos?'pos':'neg'}" style="width:${barW}%"></div>
+    </div>`;
+  }).join('');
+}
+
+// ── Select stock from card / dropdown ─────────────────────────────────────
+function selectChartStock(sym, name) {
+  document.getElementById('chart-search-input').value = `${sym} — ${name}`;
+  document.getElementById('chart-dropdown').classList.remove('open');
+  loadChart(sym);
+}
+
+function setPeriod(btn) {
+  document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  activeChartPeriod = btn.dataset.period;
+  if (activeChartTicker) loadChart(activeChartTicker, activeChartPeriod);
+}
+
+// ── Start real-time price refresh (every 30s) ───────────────────────────
+function startPriceRefresh(ticker) {
+  clearInterval(_priceRefreshInterval);
+  const badge = document.getElementById('live-badge');
+  const refreshEl = document.getElementById('st-refresh');
+  if (badge) badge.style.display = 'inline';
+
+  _priceRefreshInterval = setInterval(async () => {
+    try {
+      const r = await fetch(`/api/price?ticker=${encodeURIComponent(ticker)}`);
+      if (!r.ok) return;
+      const data = await r.json();
+      if (data.error) return;
+
+      const priceEl = document.getElementById('chart-price');
+      const chgEl   = document.getElementById('chart-chg');
+      const oldPrice = parseFloat(priceEl.textContent.replace(/,/g,'')) || 0;
+      const newPrice = data.price;
+
+      // Animated flash
+      priceEl.classList.remove('price-flash-up','price-flash-dn');
+      void priceEl.offsetWidth; // force reflow
+      if (newPrice > oldPrice) priceEl.classList.add('price-flash-up');
+      else if (newPrice < oldPrice) priceEl.classList.add('price-flash-dn');
+
+      priceEl.textContent = newPrice.toLocaleString(undefined, {minimumFractionDigits:2});
+      const isPos = data.change >= 0;
+      chgEl.textContent = `${isPos?'+':''}${data.change.toFixed(2)} (${isPos?'+':''}${data.change_pct.toFixed(2)}%)`;
+      chgEl.className = `chart-chg ${isPos?'pos':'neg'}`;
+
+      if (refreshEl) refreshEl.textContent = 'Last: ' + new Date().toLocaleTimeString();
+    } catch {}
+  }, 30000);
+}
+
+async function loadChart(ticker, period) {
+  if (ticker) activeChartTicker = ticker;
+  if (period) activeChartPeriod = period;
+  if (!activeChartTicker) return;
+
+  const chartContainer = document.getElementById('lw-chart');
+  const loading = document.getElementById('chart-loading');
+  const info  = document.getElementById('chart-stock-info');
+  const stats = document.getElementById('stats-strip');
+
+  loading.style.display = 'flex';
+
+  try {
+    const r = await fetch(`/api/chart?ticker=${activeChartTicker}&period=${activeChartPeriod}`);
+    const data = await r.json();
+    if (data.error) throw new Error(data.error);
+
+    loading.style.display = 'none';
+    info.style.display  = 'flex';
+    stats.style.display = 'grid';
+
+    document.getElementById('chart-name').textContent = data.stats.name;
+    document.getElementById('chart-sym').textContent  = `${data.ticker} · ${data.stats.currency}`;
+    document.getElementById('chart-price').textContent = data.stats.price.toLocaleString(undefined, {minimumFractionDigits:2});
+
+    const chgEl = document.getElementById('chart-chg');
+    const isPos = data.stats.change >= 0;
+    chgEl.textContent = `${isPos?'+':''}${data.stats.change.toFixed(2)} (${isPos?'+':''}${data.stats.change_pct.toFixed(2)}%)`;
+    chgEl.className = `chart-chg ${isPos?'pos':'neg'}`;
+
+    document.getElementById('st-vol').textContent    = data.stats.volume?.toLocaleString() || '—';
+    document.getElementById('st-avgvol').textContent = data.stats.avg_volume?.toLocaleString() || '—';
+    document.getElementById('st-mcap').textContent   = data.stats.market_cap ? (data.stats.market_cap/1e9).toFixed(2)+'B' : '—';
+    document.getElementById('st-pe').textContent     = data.stats.pe_ratio?.toFixed(2) || '—';
+    document.getElementById('st-52h').textContent    = data.stats['52w_high']?.toLocaleString() || '—';
+    document.getElementById('st-52l').textContent    = data.stats['52w_low']?.toLocaleString() || '—';
+    document.getElementById('st-sector').textContent = data.stats.sector || '—';
+
+    renderLwChart(data.candles);
+    startPriceRefresh(activeChartTicker);
+
+  } catch (err) {
+    loading.style.display = 'none';
+    chartContainer.innerHTML = `<div class="chart-error">Error: ${err.message}</div>`;
+  }
+}
+
+function renderLwChart(candles) {
+  const container = document.getElementById('lw-chart');
+  container.innerHTML = '';
+
+  lwChart = LightweightCharts.createChart(container, {
+    layout: { background: { color: '#0d1117' }, textColor: '#7d8590' },
+    grid: { vertLines: { color: '#1e2833' }, horzLines: { color: '#1e2833' } },
+    crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+    timeScale: { borderColor: '#1e2833', timeVisible: true, secondsVisible: false },
+  });
+
+  candleSeries = lwChart.addCandlestickSeries({
+    upColor: '#00e5a0', downColor: '#ff4560', borderVisible: false,
+    wickUpColor: '#00e5a0', wickDownColor: '#ff4560',
+  });
+
+  volumeSeries = lwChart.addHistogramSeries({
+    color: '#26a69a', priceFormat: { type: 'volume' }, priceScaleId: '',
+  });
+  volumeSeries.priceScale().applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
+
+  candleSeries.setData(candles.map(c => ({ time:c.time, open:c.open, high:c.high, low:c.low, close:c.close })));
+  volumeSeries.setData(candles.map(c => ({ time:c.time, value:c.volume, color: c.close>=c.open?'rgba(0,229,160,.3)':'rgba(255,69,96,.3)' })));
+  lwChart.timeScale().fitContent();
+
+  const obs = new ResizeObserver(() => { if(lwChart) lwChart.applyOptions({width:container.clientWidth}); });
+  obs.observe(container);
+}
+
+// ════════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════════
+// ════════════════════════════════════════════════
+//  RELATIONSHIP PAGE LOGIC
+// ════════════════════════════════════════════════
+let relT1 = null;
+let relT2 = null;
+let relPeriod = '1y';
+let relCompChart = null;
+let relT1Series = null;
+let relT2Series = null;
+let relScatterChart = null;
+let relRollingChart = null;
+
+function initRelPage() {
+  const t1Input = document.getElementById('rel-t1-input');
+  if (t1Input._relInitDone) return;
+  t1Input._relInitDone = true;
+
+  setupRelSearch('rel-t1-input', 'rel-t1-dropdown', (s) => { relT1 = s.symbol; });
+  setupRelSearch('rel-t2-input', 'rel-t2-dropdown', (s) => { relT2 = s.symbol; });
+}
+
+function setupRelSearch(inputId, dropdownId, onSelect) {
+  const input = document.getElementById(inputId);
+  const dropdown = document.getElementById(dropdownId);
+  let debounceTimer = null;
+  let activeIdx = -1;
+  let lastResults = [];
+
+  function render(stocks) {
+    lastResults = stocks; activeIdx = -1;
+    if (!stocks.length) dropdown.innerHTML = '<div class="search-empty">No matches</div>';
+    else {
+      dropdown.innerHTML = stocks.map((s, i) =>
+        `<div class="stock-option" data-idx="${i}">
+          <span class="stock-opt-sym">${s.symbol}</span>
+          <span class="stock-opt-name">${s.name}</span>
+        </div>`
+      ).join('');
+      dropdown.querySelectorAll('.stock-option').forEach(el => {
+        el.addEventListener('mousedown', e => {
+          e.preventDefault();
+          const s = lastResults[+el.dataset.idx];
+          input.value = s.symbol;
+          onSelect(s);
+          dropdown.classList.remove('open');
+        });
+      });
+    }
+    dropdown.classList.add('open');
+  }
+
+  input.addEventListener('input', e => {
+    const q = e.target.value.trim();
+    clearTimeout(debounceTimer);
+    if (!q) { dropdown.classList.remove('open'); return; }
+    dropdown.classList.add('open');
+    debounceTimer = setTimeout(async () => {
+      try {
+        const r = await fetch(`/api/stocks?q=${encodeURIComponent(q)}`);
+        const stocks = await r.json();
+        render(stocks);
+      } catch {}
+    }, 220);
+  });
+
+  input.addEventListener('blur', () => {
+    setTimeout(() => {
+        if (input.value) onSelect({symbol: input.value.split(' ')[0].toUpperCase()});
+        dropdown.classList.remove('open');
+    }, 200);
+  });
+}
+
+function setRelPeriod(btn) {
+  document.querySelectorAll('#page-relationship .period-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  relPeriod = btn.dataset.period;
+}
+
+async function runRelationshipAnalysis() {
+  const t1 = document.getElementById('rel-t1-input').value.trim();
+  const t2 = document.getElementById('rel-t2-input').value.trim();
+  
+  if (!t1 || !t2) {
+    alert("Please enter two tickers.");
+    return;
+  }
+
+  const loading = document.getElementById('rel-loading');
+  const results = document.getElementById('rel-results');
+  const placeholder = document.getElementById('rel-placeholder');
+
+  loading.style.display = 'flex';
+  results.style.display = 'none';
+  placeholder.style.display = 'none';
+
+  try {
+    const r = await fetch(`/api/relationship?t1=${encodeURIComponent(t1)}&t2=${encodeURIComponent(t2)}&period=${relPeriod}`);
+    const data = await r.json();
+    if (data.error) throw new Error(data.error);
+
+    loading.style.display = 'none';
+    results.style.display = 'block';
+
+    // Update Metrics
+    document.getElementById('rel-corr').textContent = data.correlation.toFixed(3);
+    document.getElementById('rel-beta').textContent = data.beta.toFixed(3);
+    document.getElementById('rel-name1').textContent = data.name1;
+    document.getElementById('rel-name2').textContent = data.name2;
+    document.getElementById('rel-t1-sym').textContent = data.t1;
+    document.getElementById('rel-t2-sym').textContent = data.t2;
+
+    const corrLabel = document.getElementById('rel-corr-label');
+    const c = data.correlation;
+    if (c > 0.7) corrLabel.textContent = 'Strong Positive Relation';
+    else if (c > 0.3) corrLabel.textContent = 'Moderate Positive Relation';
+    else if (c > -0.3) corrLabel.textContent = 'Weak / No Relation';
+    else if (c > -0.7) corrLabel.textContent = 'Moderate Negative Relation';
+    else corrLabel.textContent = 'Strong Inverse Relation';
+
+    // 1. Comparison Chart (Lightweight Charts)
+    renderRelComparison(data.chart_data, data.t1, data.t2);
+
+    // 2. Scatter Plot (Chart.js)
+    renderRelScatter(data.scatter_data, data.t1, data.t2);
+
+    // 3. Rolling Correlation (Chart.js)
+    renderRelRolling(data.rolling_data);
+
+  } catch (err) {
+    loading.style.display = 'none';
+    placeholder.style.display = 'flex';
+    placeholder.innerHTML = `<div style="color:var(--bear)">Error: ${err.message}</div>`;
+  }
+}
+
+function renderRelComparison(data, t1, t2) {
+    const container = document.getElementById('rel-comparison-chart');
+    container.innerHTML = '';
+    
+    relCompChart = LightweightCharts.createChart(container, {
+        layout: { background: { color: '#0d1117' }, textColor: '#7d8590' },
+        grid: { vertLines: { color: '#1e2833' }, horzLines: { color: '#1e2833' } },
+        timeScale: { borderColor: '#1e2833' },
+    });
+
+    relT1Series = relCompChart.addLineSeries({ color: '#00e5a0', title: t1, lineWidth: 2 });
+    relT2Series = relCompChart.addLineSeries({ color: '#ff6b35', title: t2, lineWidth: 2 });
+
+    relT1Series.setData(data.map(d => ({ time: d.time, value: d.t1 })));
+    relT2Series.setData(data.map(d => ({ time: d.time, value: d.t2 })));
+    
+    relCompChart.timeScale().fitContent();
+}
+
+function renderRelScatter(data, t1, t2) {
+    const ctx = document.getElementById('rel-scatter-chart').getContext('2d');
+    if (relScatterChart) relScatterChart.destroy();
+
+    relScatterChart = new Chart(ctx, {
+        type: 'scatter',
+        data: {
+            datasets: [{
+                label: `Returns: ${t1} vs ${t2}`,
+                data: data,
+                backgroundColor: 'rgba(0, 229, 160, 0.5)',
+                borderColor: 'var(--accent)',
+                pointRadius: 3
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                x: { title: { display: true, text: `${t2} Daily Return (%)`, color: '#7d8590' }, grid: { color: '#1e2833' } },
+                y: { title: { display: true, text: `${t1} Daily Return (%)`, color: '#7d8590' }, grid: { color: '#1e2833' } }
+            },
+            plugins: { legend: { display: false } }
+        }
+    });
+}
+
+function renderRelRolling(data) {
+    const ctx = document.getElementById('rel-rolling-chart').getContext('2d');
+    if (relRollingChart) relRollingChart.destroy();
+
+    relRollingChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: data.map(d => d.time),
+            datasets: [{
+                label: '30-Day Rolling Correlation',
+                data: data.map(d => d.value),
+                borderColor: 'var(--accent3)',
+                backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                fill: true,
+                borderWidth: 2,
+                pointRadius: 0,
+                tension: 0.3
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: { min: -1, max: 1, grid: { color: '#1e2833' }, ticks: { color: '#7d8590' } },
+                x: { grid: { display: false }, ticks: { display: false } }
+            },
+            plugins: { legend: { display: false } }
+        }
+    });
+}
+
+// ════════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════════
+function showPage(id) {
+  document.querySelectorAll('main').forEach(m => m.classList.remove('active'));
+  document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+  
+  const pg = document.getElementById('page-' + id);
+  if (pg) pg.classList.add('active');
+  
+  const navA = Array.from(document.querySelectorAll('.nav-links a')).find(a => 
+    (a.getAttribute('onclick') && a.getAttribute('onclick').includes(id)) ||
+    a.textContent.toLowerCase().includes(id.toLowerCase())
+  );
+  if (navA) navA.classList.add('active');
+
+  if (id === 'dashboard') loadResults();
+  if (id === 'backtest') loadResults();
+  if (id === 'charts') initChartsPage();
+  if (id === 'relationship') initRelPage();
+  if (id === 'deeplearning') fetchDlMetrics();
+}
+
+let cnnEvtSource = null;
+
+async function refreshDatasetCoverage() {
+  const grid = document.getElementById('dataset-coverage-grid');
+  if (!grid) return;
+  try {
+    const response = await fetch('/api/datasets/status');
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.error || 'Unable to load coverage');
+    const styles = {ready:['var(--bull)','Ready'],configured:['var(--accent)','Configured'],derived:['var(--accent3)','Derived'],partial:['var(--vol)','Partial'],missing:['var(--bear)','Needed']};
+    grid.innerHTML = payload.sources.map(source => {
+      const [color,label] = styles[source.state] || styles.missing;
+      return `<div style="padding:.75rem;border:1px solid var(--border);border-radius:9px;background:rgba(255,255,255,.018);">
+        <div style="display:flex;justify-content:space-between;gap:.5rem;align-items:center;margin-bottom:.45rem;">
+          <strong style="font-size:.69rem;color:var(--text);">${source.name}</strong><span style="font-size:.56rem;color:${color};text-transform:uppercase;letter-spacing:.05em;">${label}</span></div>
+        <div style="font-size:.61rem;color:var(--muted);line-height:1.45;">${source.detail}</div></div>`;
+    }).join('');
+  } catch (error) { grid.textContent = `Coverage unavailable: ${error.message}`; }
+}
+
+async function refreshDatasetSource(source, button) {
+  const message = document.getElementById('dataset-action-message');
+  const previous = button.textContent;
+  button.disabled = true; button.textContent = 'Fetching…';
+  message.textContent = `Fetching ${source.replace('-', ' ')} data…`;
+  try {
+    const response = await fetch(`/api/datasets/refresh/${source}`, {method:'POST'});
+    const payload = await response.json();
+    if (!response.ok && response.status !== 207) throw new Error(payload.error || 'Dataset refresh failed');
+    message.textContent = payload.failed?.length ? `${payload.message} Unavailable: ${payload.failed.join(', ')}` : payload.message;
+    message.style.color = payload.failed?.length ? 'var(--vol)' : 'var(--bull)';
+  } catch (error) {
+    message.textContent = error.message;
+    message.style.color = 'var(--vol)';
+  } finally {
+    button.disabled = false; button.textContent = previous;
+    refreshDatasetCoverage();
+    refreshCNNDataset();
+  }
+}
+
+async function uploadNewsDataset(input) {
+  const file = input.files?.[0];
+  if (!file) return;
+  const message = document.getElementById('dataset-action-message');
+  const form = new FormData(); form.append('file', file);
+  message.textContent = `Importing ${file.name}…`; message.style.color = 'var(--muted)';
+  try {
+    const response = await fetch('/api/datasets/news', {method:'POST', body:form});
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.error || 'News import failed');
+    message.textContent = payload.message; message.style.color = 'var(--bull)';
+    refreshDatasetCoverage();
+  } catch (error) {
+    message.textContent = error.message; message.style.color = 'var(--vol)';
+  } finally { input.value = ''; }
+}
+refreshDatasetCoverage();
+
+async function refreshCNNDataset() {
+  const ticker = (document.getElementById('cnn-ticker')?.value || 'AAPL').trim().toUpperCase();
+  const badge = document.getElementById('cnn-dataset-status');
+  const detail = document.getElementById('cnn-dataset-detail');
+  badge.textContent = 'Checking dataset status…';
+  try {
+    const response = await fetch(`/api/cnn/dataset?ticker=${encodeURIComponent(ticker)}`);
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Could not read dataset status');
+    badge.textContent = data.ready ? `Cached (${data.ohlcv_rows.toLocaleString()} bars)` : 'Auto-Download Ready (Yahoo Finance)';
+    badge.className = `tag ${data.ready ? 'tag-green' : 'tag-blue'}`;
+    detail.textContent = data.ready
+      ? `${data.ohlcv_rows.toLocaleString()} daily bars cached locally · ${data.chart_images.toLocaleString()} chart images in ${data.chart_dir}`
+      : `Any global stock supported: 20-year history for ${ticker} will automatically download on first run.`;
+  } catch (error) {
+    badge.textContent = 'Auto-download ready'; badge.className = 'tag tag-blue'; detail.textContent = 'Will fetch from Yahoo Finance on first run.';
+  }
+}
+
+function onDlTickerChange(val) {
+  const input = document.getElementById('cnn-ticker');
+  if (!input) return;
+  if (val !== 'custom') {
+    input.value = val;
+  } else {
+    input.value = '';
+    input.focus();
+  }
+  refreshCNNDataset();
+  fetchDlMetrics(input.value || val);
+}
+
+function onTickerInputChange(val) {
+  const sym = (val || '').trim().toUpperCase();
+  if (sym) {
+    refreshCNNDataset();
+    fetchDlMetrics(sym);
+  }
+}
+
+function getSelectedDlModels() {
+  const models = [];
+  if (document.getElementById('m-lstm')?.checked) models.push('LSTM');
+  if (document.getElementById('m-cnn')?.checked) models.push('CNN');
+  if (document.getElementById('m-tft')?.checked) models.push('TFT');
+  if (document.getElementById('m-gru')?.checked) models.push('GRU');
+  if (document.getElementById('m-transformer')?.checked) models.push('Transformer');
+  return models.length ? models : ['LSTM'];
+}
+
+async function runDL() {
+  const ticker = (document.getElementById('cnn-ticker')?.value || '').trim().toUpperCase();
+  if (!ticker) { document.getElementById('cnn-run-message').textContent = 'Enter or select a ticker symbol first.'; return; }
+  const selectedModels = getSelectedDlModels();
+  const button = document.getElementById('cnn-run-btn');
+  const logEl = document.getElementById('cnn-run-log');
+  const progress = document.getElementById('cnn-progress-wrap');
+  button.disabled = true; progress.style.display = 'block';
+  document.getElementById('cnn-progress-bar').style.width = '0%';
+  document.getElementById('cnn-progress-pct').textContent = '0%';
+  document.getElementById('cnn-progress-label').textContent = 'Connecting to trainer…';
+  document.getElementById('cnn-run-message').textContent = `Training ${ticker} on ${selectedModels.join(', ')}…`;
+  logEl.textContent = '';
+  if (cnnEvtSource) cnnEvtSource.close();
+  cnnEvtSource = new EventSource('/api/stream');
+  let started = false;
+  const finish = (message, failed=false) => {
+    button.disabled = false;
+    document.getElementById('cnn-run-message').textContent = message;
+    if (cnnEvtSource) cnnEvtSource.close();
+    cnnEvtSource = null;
+    refreshCNNDataset();
+    fetchDlMetrics(ticker);
+  };
+  cnnEvtSource.onmessage = async event => {
+    const data = JSON.parse(event.data);
+    if (data.type === 'connected' && !started) {
+      started = true;
+      try {
+        const response = await fetch('/api/dl/run', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            ticker,
+            models: selectedModels,
+            epochs: parseInt(document.getElementById('dl-epochs')?.value || '30', 10),
+            smoke_test: document.getElementById('cnn-smoke')?.checked || false
+          })
+        });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || 'Could not start DL training');
+      } catch (error) { finish(error.message, true); }
+    } else if (data.type === 'log') {
+      logEl.textContent += `${data.level || 'INFO'}  ${data.msg}\n`; logEl.scrollTop = logEl.scrollHeight;
+    } else if (data.type === 'progress') {
+      document.getElementById('cnn-progress-bar').style.width = `${data.pct}%`;
+      document.getElementById('cnn-progress-pct').textContent = `${data.pct}%`;
+      document.getElementById('cnn-progress-label').textContent = data.step;
+    } else if (data.type === 'done') finish(`Training finished for ${ticker} (${selectedModels.join(', ')}). Outputs updated!`);
+    else if (data.type === 'error') finish(`Training failed: ${data.msg}`, true);
+  };
+  cnnEvtSource.onerror = () => { if (button.disabled) finish('Lost the live training connection. Check the server log for run status.', true); };
+}
+
+function runCNN() { return runDL(); }
+
+document.getElementById('cnn-ticker')?.addEventListener('change', refreshCNNDataset);
+refreshCNNDataset();
+fetchDlMetrics();
+
+async function fetchDlMetrics(ticker = null) {
+  try {
+    const selectedTicker = ticker || document.getElementById('cnn-ticker')?.value || 'AAPL';
+    const titleEl = document.getElementById('dl-table-title');
+    if (titleEl) titleEl.textContent = `Deep Learning Architecture Benchmark (${selectedTicker} Out-of-Sample)`;
+    const res = await fetch(`/api/dl_metrics?ticker=${encodeURIComponent(selectedTicker.trim().toUpperCase())}`);
+    if (!res.ok) return;
+    const data = await res.json();
+    const tbody = document.getElementById('dl-table-body');
+    if (!data || !data.length) {
+      if (tbody) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:2.5rem; color:var(--muted); font-size:0.92rem;">
+          No trained deep learning models found for <strong>${selectedTicker}</strong> yet.<br/>
+          <span style="font-size:0.82rem; opacity:0.8; display:inline-block; margin-top:0.4rem;">Select models in the <strong>Deep Learning Training & Asset Studio</strong> below and click <strong>"Train Selected Models"</strong>.</span>
+        </td></tr>`;
+      }
+      const elAcc = document.getElementById('dl-best-acc');
+      const elSub = document.getElementById('dl-best-sub');
+      const elLbl = document.getElementById('dl-best-label');
+      if (elAcc) elAcc.textContent = 'Ready';
+      if (elSub) elSub.textContent = `Awaiting training for ${selectedTicker}`;
+      if (elLbl) elLbl.textContent = `DL Status (${selectedTicker})`;
+      return;
+    }
+    if (!tbody) return;
+
+    // Dynamically update Best DL Model KPI card from the highest accuracy model
+    const sorted = [...data].sort((a, b) => (parseFloat(b.accuracy) || 0) - (parseFloat(a.accuracy) || 0));
+    if (sorted.length > 0) {
+      const best = sorted[0];
+      const bestName = best.model || best.index || 'LSTM';
+      const bestAcc = (parseFloat(best.accuracy) * 100).toFixed(2);
+      const bestPrec = (parseFloat(best.precision) * 100).toFixed(2);
+      const bestRoc = parseFloat(best.roc_auc || 0).toFixed(3);
+      const elAcc = document.getElementById('dl-best-acc');
+      const elSub = document.getElementById('dl-best-sub');
+      const elLbl = document.getElementById('dl-best-label');
+      if (elAcc) elAcc.textContent = `${bestAcc}%`;
+      if (elSub) elSub.textContent = `Precision: ${bestPrec}% | ROC-AUC: ${bestRoc}`;
+      if (elLbl) elLbl.textContent = `Best DL Model (${bestName})`;
+    }
+
+    tbody.innerHTML = data.map(row => {
+      const name = row.model || row.index || 'Model';
+      const acc = (row.accuracy * 100).toFixed(2);
+      const prec = (row.precision * 100).toFixed(2);
+      const rec = (row.recall * 100).toFixed(2);
+      const f1 = (row.f1).toFixed(3);
+      const roc = (row.roc_auc).toFixed(3);
+      const pr = (row.pr_auc).toFixed(3);
+      
+      let modTag = '<span class="tag tag-blue">Sequential</span>';
+      if (name.includes('CNN') || name.includes('ViT')) modTag = '<span class="tag tag-orange">Vision</span>';
+      else if (name.includes('Fusion')) modTag = '<span class="tag tag-green">Multimodal</span>';
+      else if (name.includes('Transformer') || name.includes('TFT')) modTag = '<span class="tag tag-purple">Attention</span>';
+      
+      return `
+        <tr>
+          <td><strong style="color:${name === 'LSTM' ? 'var(--accent)' : 'var(--text)'};">${name}</strong></td>
+          <td>${modTag}</td>
+          <td>
+            <div class="bar-cell">
+              <span style="font-weight:700; color:${parseFloat(acc) > 50 ? 'var(--bull)' : 'var(--muted)'};">${acc}%</span>
+              <div class="bar-bg"><div class="bar-fill" style="width:${acc}%;"></div></div>
+            </div>
+          </td>
+          <td>${prec}%</td>
+          <td>${rec}%</td>
+          <td><strong style="color:${parseFloat(f1) > 0.6 ? 'var(--bull)' : 'var(--text)'};">${f1}</strong></td>
+          <td>${roc}</td>
+          <td>${pr}</td>
+        </tr>
+      `;
+    }).join('');
+  } catch(e) {
+    console.error('Error fetching DL metrics:', e);
+  }
+}
+
+function showIntelligenceAlert(data) {
+    // 1. Add to floating toasts
+    const container = document.getElementById('intel-toasts');
+    const toast = document.createElement('div');
+    toast.className = `intel-toast ${data.severity}`;
+    
+    let impactHtml = data.impacts.map(i => `
+        <div class="intel-impact-item">
+            <span class="intel-sector">${i.sector}</span>
+            <span class="intel-move ${i.direction}">${i.direction === 'up' ? '▲' : '▼'} ${i.direction.toUpperCase()}</span>
+        </div>
+    `).join('');
+
+    toast.innerHTML = `
+        <div class="intel-close" onclick="this.parentElement.remove()">✕</div>
+        <div class="intel-header">
+            <div class="intel-label"><span></span>${data.event.toUpperCase()} ALERT</div>
+            <div class="tag tag-gray">${new Date(data.time * 1000).toLocaleTimeString()}</div>
+        </div>
+        <div class="intel-title">${data.title}</div>
+        <div class="intel-impacts">${impactHtml}</div>
+        <a href="${data.link}" target="_blank" style="display:block; margin-top:.75rem; font-size:.6rem; color:var(--accent3); text-decoration:none;">View Source ↗</a>
+    `;
+    container.appendChild(toast);
+    
+    // Auto-remove after 15s
+    setTimeout(() => { if(toast.parentElement) toast.remove(); }, 15000);
+
+    // 2. Add to feed
+    const feed = document.getElementById('intel-feed-body');
+    if (feed.children.length === 1 && feed.children[0].textContent.includes('Waiting')) feed.innerHTML = '';
+    
+    const item = document.createElement('div');
+    item.className = 'intel-feed-item';
+    item.innerHTML = `
+        <div class="intel-feed-time">${new Date(data.time * 1000).toLocaleString()}</div>
+        <div class="intel-feed-text">${data.title}</div>
+        <div style="display:flex; gap:.5rem;">
+            ${data.impacts.map(i => `<span class="tag tag-${i.direction==='up'?'green':'orange'}">${i.sector} ${i.direction==='up'?'▲':'▼'}</span>`).join('')}
+        </div>
+    `;
+    feed.prepend(item);
+    if (feed.children.length > 20) feed.lastElementChild.remove();
+}
+
+
+checkServer();
+setInterval(checkServer, 15000);
+</script>
+</body>
+</html>
